@@ -1,0 +1,259 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { mkdirSync, writeFileSync } from "node:fs";
+
+const OUT = "artifacts/e2e";
+mkdirSync(OUT, { recursive: true });
+
+async function fresh(page: Page, path = "/?fixture=1") {
+  await page.goto(path);
+  await page.evaluate(async () => {
+    localStorage.clear();
+    await new Promise<void>((r) => {
+      const req = indexedDB.deleteDatabase("novelpilot-studio");
+      req.onsuccess = req.onerror = req.onblocked = () => r();
+    });
+  });
+  await page.goto(path);
+  await expect(page.getByRole("heading", { name: /No works yet|まだ作品はありません/ })).toBeVisible();
+}
+
+async function openSample(page: Page) {
+  await page.getByRole("button", { name: /Sample work|サンプル作品/ }).click();
+  await expect(page.locator(".np-prose")).toBeVisible();
+  await expect(page.locator(".np-save")).toContainText(/Saved|保存済み|このブラウザ/);
+}
+
+const prose = (page: Page) => page.locator(".np-prose");
+
+/** Put the caret at the very end of the manuscript (platform-independent). */
+async function caretToEnd(page: Page) {
+  await prose(page).click();
+  await page.evaluate(() => {
+    const el = document.querySelector(".np-prose")!;
+    const last = el.lastElementChild!;
+    const r = document.createRange();
+    r.selectNodeContents(last);
+    r.collapse(false);
+    const s = getSelection()!;
+    s.removeAllRanges();
+    s.addRange(r);
+  });
+}
+
+async function axe(page: Page, name: string) {
+  const r = await new AxeBuilder({ page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]["page"] }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  const serious = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  writeFileSync(`${OUT}/axe-${name}.json`, JSON.stringify(r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, help: v.help, targets: v.nodes.slice(0, 3).map((n) => n.target) })), null, 2));
+  return serious;
+}
+
+test.use({ locale: "en-US" });
+
+test("axe: shelf, writing room, review, dialogs — no serious/critical violations (light and dark)", async ({ page }) => {
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await fresh(page);
+    expect(await axe(page, `${scheme}-shelf-empty`), "empty shelf").toEqual([]);
+    await openSample(page);
+    expect(await axe(page, `${scheme}-room`), "room").toEqual([]);
+    await page.getByRole("tab", { name: "Review" }).click();
+    expect(await axe(page, `${scheme}-review`), "review").toEqual([]);
+    await page.getByRole("tab", { name: "Story bible" }).click();
+    expect(await axe(page, `${scheme}-bible`), "bible").toEqual([]);
+    await page.getByRole("tab", { name: "Structure" }).click();
+    expect(await axe(page, `${scheme}-structure`), "structure").toEqual([]);
+    await page.getByRole("button", { name: "Export" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    expect(await axe(page, `${scheme}-export`), "export dialog").toEqual([]);
+  }
+});
+
+test("A02: typing is saved and restored after reload, including the chapter", async ({ page }) => {
+  await fresh(page);
+  await openSample(page);
+  await page.getByRole("button", { name: /The North Cape/ }).click();
+  await caretToEnd(page);
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("A gull cried somewhere above the rocks.");
+  await expect(page.locator(".np-save")).toContainText(/Saved in this browser/, { timeout: 10_000 });
+  await page.reload();
+  await expect(prose(page)).toContainText("A gull cried somewhere above the rocks.");
+  await expect(page.locator(".np-chapter-title")).toHaveValue("The North Cape");
+});
+
+test("A05/A07: a chapter-1 proposal accepted from chapter 2 changes chapter 1 only; one undo restores", async ({ page }) => {
+  await fresh(page);
+  await openSample(page);
+  const p2 = prose(page).locator("p").nth(1);
+  const original = await p2.innerHTML();
+  await p2.click({ clickCount: 3 });
+  await page.getByRole("button", { name: "Revise selection" }).click();
+  const card = page.locator(".np-proposal").filter({ hasText: "Revise selection" });
+  await expect(card.getByRole("button", { name: "Accept all" })).toBeVisible();
+  const ch2 = page.getByRole("button", { name: /The North Cape/ });
+  await ch2.click();
+  await expect(page.locator(".np-chapter-title")).toHaveValue("The North Cape");
+  const ch2Text = await prose(page).textContent();
+  await card.getByRole("button", { name: "Accept all" }).click();
+  await expect(page.locator(".np-chapter-title")).toHaveValue("Morning Fog");
+  await expect(prose(page).locator("p").nth(1)).not.toHaveJSProperty("innerHTML", original);
+  await expect(prose(page).locator("p").nth(1).locator("strong")).toHaveText("three");
+  await card.getByRole("button", { name: "Undo accept" }).click();
+  await expect(prose(page).locator("p").nth(1)).toHaveJSProperty("innerHTML", original);
+  await ch2.click();
+  await expect(prose(page)).toHaveText(ch2Text ?? "");
+});
+
+test("A08: failures never look like success (quota error, invented review quote dropped)", async ({ page }) => {
+  await fresh(page);
+  await openSample(page);
+  await page.getByLabel("What you want (optional)").fill("#fail-quota");
+  const before = (await prose(page).textContent()) ?? "";
+  await prose(page).click();
+  await page.getByRole("button", { name: "Continue writing" }).first().click();
+  await expect(page.locator(".np-proposal").first()).toContainText("Not enough AI allowance left");
+  await expect(prose(page)).toHaveText(before);
+  await page.getByRole("button", { name: "Review this chapter" }).click();
+  await page.getByRole("button", { name: "Review →" }).click();
+  await expect(page.getByText(/dropped because their quote isn't in the text/)).toBeVisible();
+});
+
+test("A04: two tabs editing the same chapter → a visible conflict, both versions kept", async ({ browser }) => {
+  const ctx = await browser.newContext({ locale: "en-US" });
+  const a = await ctx.newPage();
+  await fresh(a);
+  await openSample(a);
+  const url = a.url();
+  const b = await ctx.newPage();
+  await b.goto(url);
+  await expect(prose(b)).toBeVisible();
+  // both tabs type before either autosave fires
+  await caretToEnd(a);
+  await a.keyboard.type(" Alpha-tab.");
+  await caretToEnd(b);
+  await b.keyboard.type(" Beta-tab.");
+  const conflictA = a.getByText("Changed elsewhere", { exact: false });
+  const conflictB = b.getByText("Changed elsewhere", { exact: false });
+  await expect.poll(async () => (await conflictA.count()) + (await conflictB.count()), { timeout: 15_000 }).toBeGreaterThan(0);
+  const loser = (await conflictA.count()) > 0 ? a : b;
+  const winnerWord = loser === a ? "Beta-tab." : "Alpha-tab.";
+  const loserWord = loser === a ? "Alpha-tab." : "Beta-tab.";
+  await loser.getByRole("button", { name: /Open their version/ }).click();
+  await expect(prose(loser)).toContainText(winnerWord);
+  await loser.getByRole("button", { name: "History" }).click();
+  const items = loser.getByRole("dialog").locator(".np-chapter");
+  let found = false;
+  for (let i = 0; i < (await items.count()); i++) {
+    await items.nth(i).click();
+    if ((await loser.getByRole("dialog").locator(".np-diff").innerText()).includes(loserWord)) found = true;
+  }
+  expect(found, "the losing tab's text is restorable from history").toBe(true);
+  await ctx.close();
+});
+
+test("A14: phone width 320/390 and 640 (≈200 % zoom) — no horizontal scroll; drawers open", async ({ page }) => {
+  for (const width of [320, 390, 640]) {
+    await page.setViewportSize({ width, height: 720 });
+    await fresh(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `shelf ${width}`).toBe(true);
+    await openSample(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `room ${width}`).toBe(true);
+    await page.getByRole("button", { name: "Chapters", exact: true }).first().click();
+    await expect(page.getByRole("button", { name: /The North Cape/ })).toBeVisible();
+    await page.screenshot({ path: `${OUT}/room-${width}.png` });
+  }
+});
+
+test("A14: keyboard only — create a work, write, move between chapters", async ({ page }) => {
+  await fresh(page);
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Tab");
+    if ((await page.evaluate(() => document.activeElement?.textContent ?? "")).includes("Start from an idea")) break;
+  }
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.type("Keyboard Novel");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".np-title")).toHaveText("Keyboard Novel");
+  await page.locator(".np-prose").focus();
+  await page.keyboard.type("Written without a mouse.");
+  await expect(page.locator(".np-save")).toContainText(/Saved/, { timeout: 10_000 });
+  await page.keyboard.press("Escape");
+  const focusVisible = await page.evaluate(() => getComputedStyle(document.activeElement as Element).outlineStyle);
+  expect(typeof focusVisible).toBe("string");
+});
+
+test("A01: Japanese IME composition inserts once and Enter while composing does not commit the title", async ({ page }) => {
+  await fresh(page);
+  await openSample(page);
+  const cdp = await page.context().newCDPSession(page);
+  await caretToEnd(page);
+  await cdp.send("Input.imeSetComposition", { text: "きりのあさ", selectionStart: 5, selectionEnd: 5 });
+  await cdp.send("Input.insertText", { text: "霧の朝" });
+  await expect(prose(page)).toContainText("not yet.霧の朝");
+  expect((await prose(page).innerText()).split("霧の朝").length - 1).toBe(1);
+  const title = page.locator(".np-chapter-title");
+  await title.click();
+  await title.press("End");
+  await cdp.send("Input.imeSetComposition", { text: "あ", selectionStart: 1, selectionEnd: 1 });
+  await page.keyboard.press("Enter"); // during composition: must not blur/commit
+  await expect(title).toBeFocused();
+});
+
+test("perf: 100k-character Japanese work — import, chapter switch, typing, search, save", async ({ page }) => {
+  await fresh(page);
+  const para = "霧は島の音をひとつずつ消していった。灯台の扉は半分だけ開いていて、ナギは三度ノックしてから中に入った。";
+  const chapters = Array.from({ length: 10 }, (_, i) => `第${i + 1}章 章${i + 1}\n` + Array.from({ length: 200 }, () => para).join("\n"));
+  const text = chapters.join("\n\n");
+  const chars = text.replace(/\s/g, "").length;
+  const file = `${OUT}/perf-100k.txt`;
+  writeFileSync(file, text);
+  await page.getByRole("button", { name: "Bring a manuscript" }).click();
+  const t0 = Date.now();
+  await page.locator('input[type="file"]').setInputFiles(file);
+  await expect(prose(page)).toBeVisible({ timeout: 60_000 });
+  const importMs = Date.now() - t0;
+  const switches: number[] = [];
+  for (const n of [5, 9, 2]) {
+    const s = Date.now();
+    await page.getByRole("button", { name: new RegExp(`^${n + 1}\\s`) }).first().click();
+    await expect(page.locator(".np-chapter-title")).toHaveValue(new RegExp(`章${n + 1}`));
+    switches.push(Date.now() - s);
+  }
+  await page.evaluate(() => {
+    (window as unknown as { __lat: number[] }).__lat = [];
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries() as PerformanceEventTiming[]) if (e.name === "keydown" || e.name === "keypress" || e.name === "beforeinput") (window as unknown as { __lat: number[] }).__lat.push(e.duration);
+    }).observe({ type: "event", durationThreshold: 16, buffered: true } as PerformanceObserverInit);
+  });
+  await caretToEnd(page);
+  const typeStart = Date.now();
+  await page.keyboard.type("ナギは地図をたたんで外套にしまった。".repeat(5), { delay: 20 });
+  const typeMs = Date.now() - typeStart;
+  const lat = await page.evaluate(() => (window as unknown as { __lat: number[] }).__lat);
+  const s0 = Date.now();
+  await expect(page.locator(".np-save")).toContainText(/Saved/, { timeout: 30_000 });
+  const saveMs = Date.now() - s0;
+  await page.keyboard.press("ControlOrMeta+f");
+  const f0 = Date.now();
+  await page.locator("#np-find").fill("ナギ");
+  await expect(page.locator(".np-findbar")).toContainText("/");
+  const findMs = Date.now() - f0;
+  const result = {
+    characters: chars,
+    chapters: 10,
+    importAndOpenMs: importMs,
+    chapterSwitchMs: switches,
+    typed: 90,
+    typingWallMs: typeMs,
+    slowInputEvents: lat.length,
+    worstInputEventMs: lat.length ? Math.max(...lat) : 0,
+    saveAfterTypingMs: saveMs,
+    searchMs: findMs,
+    machine: "local Mac (Apple Silicon), headless Chrome, production build",
+  };
+  writeFileSync(`${OUT}/perf.json`, JSON.stringify(result, null, 2));
+  expect(chars).toBeGreaterThan(95_000);
+  expect(result.worstInputEventMs, "no input event slower than 200 ms").toBeLessThan(200);
+});

@@ -30,7 +30,9 @@ export default function WebStudio() {
     (async () => {
       const storage = IndexedDbStorage.available() ? new IndexedDbStorage() : new MemoryStorage();
       let llm: LlmAdapter | null = null;
-      const fixture = process.env.NODE_ENV !== "production" && new URLSearchParams(location.search).has("fixture");
+      // Test fixture only in development or in an explicit E2E build (NEXT_PUBLIC_STUDIO_E2E=1); never on Vercel.
+      const fixture =
+        (process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_STUDIO_E2E === "1") && new URLSearchParams(location.search).has("fixture");
       if (fixture) {
         const { createFixtureAdapter } = await import("../testing/fixture-llm");
         llm = createFixtureAdapter();

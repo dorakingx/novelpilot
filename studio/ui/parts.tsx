@@ -113,6 +113,8 @@ export function Dialog({
     if (open && !d.open) {
       returnTo.current = document.activeElement;
       d.showModal();
+      // React's autoFocus runs before the dialog is open, so the platform would focus the Close button.
+      d.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     } else if (!open && d.open) {
       d.close();
     }

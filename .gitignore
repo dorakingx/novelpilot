@@ -50,3 +50,8 @@ next-env.d.ts
 /anna/node_modules/
 
 /anna/executas/novel-engine/dist-anna/
+
+# E2E outputs
+/artifacts/e2e/
+/test-results/
+/playwright-report/

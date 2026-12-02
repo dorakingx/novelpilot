@@ -294,7 +294,7 @@ function NewWorkDialog({ open, onClose, onCreate }: { open: boolean; onClose(): 
       >
         <label className="np-field">
           <span>{t.workTitle}</span>
-          <input className="np-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={language === "ja" ? "無題の作品" : "Untitled work"} autoFocus maxLength={200} />
+          <input className="np-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={language === "ja" ? "無題の作品" : "Untitled work"} data-autofocus maxLength={200} />
         </label>
         <fieldset className="np-field" style={{ border: 0, padding: 0, margin: 0 }}>
           <span>{t.workLanguage}</span>
@@ -376,7 +376,7 @@ function RenameDialog({ meta, onClose, onRename }: { meta: ProjectMeta; onClose(
           className="np-input"
           value={title}
           maxLength={200}
-          autoFocus
+          data-autofocus
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.nativeEvent.isComposing && title.trim()) onRename(title.trim());
