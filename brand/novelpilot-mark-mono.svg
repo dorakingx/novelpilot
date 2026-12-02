@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t">
+  <title id="t">NovelPilot</title>
+  <path d="M17 47V17h8.5v30zM38.5 47V25.5L47 17v30z" fill="currentColor"/>
+  <path d="M17 17h8.5l21.5 30h-8.5z" fill="currentColor" opacity=".62"/>
+</svg>

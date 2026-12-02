@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64" role="img" aria-labelledby="t">
+  <title id="t">NovelPilot</title>
+  <rect width="64" height="64" rx="15" fill="#365B73"/>
+  <path d="M17 47V17h8.5v30z" fill="#FFFEFA"/>
+  <path d="M38.5 47V17H47v30z" fill="#FFFEFA"/>
+  <path d="M17 17h8.5l21.5 30h-8.5z" fill="#E6CDB4"/>
+  <path d="M38.5 17H47l-8.5 8.5z" fill="#A76E47"/>
+  <text x="80" y="43" font-family="-apple-system, 'Helvetica Neue', 'Hiragino Sans', Arial, sans-serif" font-size="30" font-weight="650" letter-spacing="-0.3" fill="#242B33">NovelPilot</text>
+</svg>

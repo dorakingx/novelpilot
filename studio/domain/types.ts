@@ -184,10 +184,10 @@ export interface AiTarget {
   chapterId: Id;
   /** Head revision the request text was taken from (saved before sending). */
   baseRevisionId: Id;
-  /** Document range in that revision. For "continue" from == to (insert point). */
+  /** Text offsets (studio plain-text rule: blocks joined by "\n") in that revision. For "continue" from == to. */
   from: number;
   to: number;
-  /** Exact plain text of the range when sent, and a hash to verify it before applying. */
+  /** Exact text of the range when sent ("continue": up to 80 characters before the insert point), and its hash. */
   sourceText: string;
   sourceHash: string;
 }

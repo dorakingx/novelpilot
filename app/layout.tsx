@@ -19,7 +19,7 @@ const lora = Lora({
 });
 
 const siteDescription =
-  "One prompt. Nine AI-powered agents. A complete story pipeline.";
+  "A writing studio for novelists: chapters, structure, story bible and review in one place. AI suggests; you decide.";
 
 export const metadata: Metadata = {
   title: "NovelPilot",

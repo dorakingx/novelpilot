@@ -228,6 +228,61 @@ export class StudioRepository {
     return { revision: rev, headEtag, head: nextHead };
   }
 
+  /**
+   * Keep a body in history without making it current (used when the author opens the other side of a
+   * conflict: their own unsaved text stays restorable).
+   */
+  async addToHistory(projectId: Id, chapterId: Id, doc: ManuscriptDoc, label: string): Promise<Stored<ChapterHead>> {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const head = await this.storage.get<ChapterHead>(keys.head(projectId, chapterId));
+      if (!head) throw new StorageError("invalid", "chapter head missing");
+      const rev = this.makeRevision(projectId, chapterId, head.value.headRevisionId, "snapshot", sanitizeDoc(doc), label);
+      await this.storage.putBlob(keys.rev(projectId, rev.id), rev);
+      const history = [...head.value.history];
+      history.splice(history.length ? 1 : 0, 0, summary(rev));
+      const next: ChapterHead = { ...head.value, history };
+      try {
+        const etag = await this.storage.put(keys.head(projectId, chapterId), next, { ifMatch: head.etag });
+        return { value: next, etag };
+      } catch (e) {
+        await this.storage.deleteBlob(keys.rev(projectId, rev.id)).catch(() => undefined);
+        if (!(e instanceof StorageError && e.code === "conflict") || attempt === 2) throw e;
+      }
+    }
+    throw new StorageError("conflict", "chapter kept changing");
+  }
+
+  /** Read-modify-write of project metadata; `fn` is re-applied to the newest version on conflict. */
+  async mutateMeta(projectId: Id, fn: (m: ProjectMeta) => ProjectMeta): Promise<Stored<ProjectMeta>> {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const cur = await this.loadMeta(projectId);
+      if (!cur) throw new StorageError("invalid", "work not found");
+      const next = fn(structuredClone(cur.value));
+      if (next === cur.value) return cur;
+      try {
+        const etag = await this.saveMeta(next, cur.etag);
+        return { value: next, etag };
+      } catch (e) {
+        if (!(e instanceof StorageError && e.code === "conflict") || attempt === 3) throw e;
+      }
+    }
+    throw new StorageError("conflict", "work kept changing");
+  }
+
+  async mutateBible(projectId: Id, fn: (b: StoryBibleDoc) => StoryBibleDoc): Promise<Stored<StoryBibleDoc>> {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const cur = await this.loadBible(projectId);
+      const next = fn(structuredClone(cur.value));
+      try {
+        const etag = await this.saveBible(next, cur.etag);
+        return { value: next, etag };
+      } catch (e) {
+        if (!(e instanceof StorageError && e.code === "conflict") || attempt === 3) throw e;
+      }
+    }
+    throw new StorageError("conflict", "bible kept changing");
+  }
+
   /** Restoring is a new revision whose body is the old one; nothing after it is lost. */
   async restoreRevision(projectId: Id, chapterId: Id, revisionId: Id, headEtag: string): Promise<SaveResult> {
     const old = await this.loadRevision(projectId, revisionId);
