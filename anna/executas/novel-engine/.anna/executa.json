@@ -1,0 +1,9 @@
+{
+  "$schema": "anna-executa-identity/v1",
+  "host": "https://anna.partners",
+  "executa_id": 1391,
+  "tool_id": "tool-doraking-novel-engine-7y6ha8k6",
+  "slug": "novel-engine",
+  "executa_type": "tool",
+  "first_published_at": "2026-12-02T14:05:05.479Z"
+}

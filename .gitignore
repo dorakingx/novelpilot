@@ -48,3 +48,5 @@ next-env.d.ts
 /anna/bundle/
 /anna/executas/novel-engine/dist/
 /anna/node_modules/
+
+/anna/executas/novel-engine/dist-anna/

@@ -18,7 +18,7 @@ import { docToPlainText, newId, sanitizeDoc } from "../../../../studio/domain/te
 import type { BibleEntry, ChapterHead, ProjectMeta, Revision, ReviewRun, StoryBibleDoc } from "../../../../studio/domain/types";
 import { keys } from "../../../../studio/storage/repository";
 
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const MANIFEST = {
   name: "novelpilot-novel-engine",
   display_name: "NovelPilot Engine",

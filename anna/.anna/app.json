@@ -1,0 +1,8 @@
+{
+  "$schema": "anna-app-identity/v1",
+  "host": "https://anna.partners",
+  "app_id": 1112,
+  "slug": "novelpilot",
+  "handle": "doraking",
+  "first_published_at": "2026-12-02T14:05:06.961Z"
+}

@@ -1,0 +1,52 @@
+{
+  "name": "novelpilot-novel-engine",
+  "display_name": "NovelPilot Engine",
+  "version": "1.0.1",
+  "description": "Long-running NovelPilot jobs (multi-chapter review) using Anna reverse sampling and the app's own storage.",
+  "author": "NovelPilot",
+  "tools": [
+    {
+      "name": "ping",
+      "description": "Report engine version and negotiated capabilities.",
+      "parameters": [],
+      "timeout": 10
+    },
+    {
+      "name": "review_work",
+      "description": "Review chapters of a NovelPilot work and store verified findings. Resumable by run_id.",
+      "parameters": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "description": "Work id",
+          "required": true
+        },
+        {
+          "name": "run_id",
+          "type": "string",
+          "description": "Stable id for this run (resume key)",
+          "required": true
+        },
+        {
+          "name": "chapter_ids",
+          "type": "array",
+          "items_type": "string",
+          "description": "Chapters to review (default: all)",
+          "required": false
+        },
+        {
+          "name": "max_calls",
+          "type": "integer",
+          "description": "Upper bound on model calls for this run",
+          "required": false
+        }
+      ],
+      "timeout": 1800
+    }
+  ],
+  "runtime": {
+    "requires": {
+      "node": ">=22 <23"
+    }
+  }
+}

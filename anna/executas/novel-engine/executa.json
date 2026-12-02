@@ -2,16 +2,64 @@
   "tool_id": "tool-dev-novel-engine",
   "slug": "novel-engine",
   "name": "NovelPilot Engine",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "executa_type": "tool",
   "type": "node",
   "enabled": true,
   "description": "Runs NovelPilot's multi-chapter jobs (whole-work review) with Anna reverse sampling and the app's own storage. Never calls a model provider directly.",
-  "runtime": { "requires": { "node": ">=22 <23" }, "fallback": "fail" },
+  "runtime": {
+    "requires": {
+      "node": ">=22 <23"
+    },
+    "fallback": "fail"
+  },
   "distribution": {
-    "active": "local",
+    "active": "binary",
     "profiles": {
-      "local": { "type": "local", "supports_protocol": true, "capabilities": ["ping", "review_work"] }
+      "local": {
+        "type": "local",
+        "supports_protocol": true,
+        "capabilities": [
+          "ping",
+          "review_work"
+        ]
+      },
+      "binary": {
+        "type": "binary",
+        "executable_name": "novel-engine",
+        "supports_protocol": true,
+        "capabilities": [
+          "ping",
+          "review_work"
+        ],
+        "binary_artifacts": {
+          "linux-x86_64": {
+            "path": "dist-anna/novel-engine-{version}-linux-x86_64.tar.gz",
+            "entrypoint": "bin/novel-engine",
+            "format": "tar.gz"
+          },
+          "linux-aarch64": {
+            "path": "dist-anna/novel-engine-{version}-linux-aarch64.tar.gz",
+            "entrypoint": "bin/novel-engine",
+            "format": "tar.gz"
+          },
+          "darwin-arm64": {
+            "path": "dist-anna/novel-engine-{version}-darwin-arm64.tar.gz",
+            "entrypoint": "bin/novel-engine",
+            "format": "tar.gz"
+          },
+          "darwin-x86_64": {
+            "path": "dist-anna/novel-engine-{version}-darwin-x86_64.tar.gz",
+            "entrypoint": "bin/novel-engine",
+            "format": "tar.gz"
+          },
+          "windows-x86_64": {
+            "path": "dist-anna/novel-engine-{version}-windows-x86_64.tar.gz",
+            "entrypoint": "bin/novel-engine.cmd",
+            "format": "tar.gz"
+          }
+        }
+      }
     }
   }
 }

@@ -1,0 +1,17 @@
+{
+  "_comment": "Archive-root manifest for the binary profile (copied to the archive root by build.sh). Kept out of the executa dir root because a sibling manifest.json there is the PROTOCOL manifest.",
+  "name": "novel-engine",
+  "version": "1.0.1",
+  "runtime": {
+    "requires": {
+      "node": ">=22 <23"
+    },
+    "fallback": "fail",
+    "binary": {
+      "entrypoint": {
+        "default": "bin/novel-engine",
+        "windows-x86_64": "bin/novel-engine.cmd"
+      }
+    }
+  }
+}

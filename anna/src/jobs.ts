@@ -18,7 +18,7 @@ export function annaBackgroundJobs(anna: AnnaRuntime): BackgroundJobs | undefine
     jobId: j.jobId,
     state: (["queued", "running", "succeeded", "failed", "cancelled"].includes(j.state) ? j.state : "unknown") as BackgroundJobState["state"],
     result: j.result as BackgroundJobState["result"],
-    error: j.error?.code ?? j.error?.message,
+    error: [j.error?.code, j.error?.message].filter(Boolean).join(": ") || undefined,
   });
   return {
     async startWorkReview(projectId, runId, chapterIds) {
