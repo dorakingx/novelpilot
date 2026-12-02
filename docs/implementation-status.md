@@ -29,7 +29,7 @@ real-user validation.
 | ID | Grade | Evidence | Not yet verified |
 |---|---|---|---|
 | A01 write without AI, IME | partial | Browser: typed a new paragraph, Enter, selection, undo/redo (web, EN). All Enter handlers in studio inputs check `isComposing`; the editor is ProseMirror (native IME handling) | Real Japanese IME composition on macOS/Windows/iOS |
-| A02 reload restores | pass (web) | Browser: typed → "Saved in this browser" → reload → same text, same chapter (`#work=` + per-device resume point). Unit: `storage.test.ts` save→reload | Real Anna APS (needs sign-in) |
+| A02 reload restores | pass (web + real Anna) | Browser: typed → "Saved in this browser" → reload → same text, same chapter (`#work=` + per-device resume point). Unit: `storage.test.ts` save→reload | — (real Anna: a new Anna window loaded the work and inserted text from APS) |
 | A03 save failure | pass (unit) / partial (UI) | `saver.test.ts`: injected network failure keeps text, status `error`, backoff retry succeeds; quota not auto-retried. UI banner with Retry + "Export the text" | Forcing offline in a real browser session |
 | A04 two tabs | pass (unit) / partial (UI) | `saver.test.ts`: second writer gets a conflict; "use mine" keeps theirs in history, "open theirs" keeps mine in history; IndexedDB CAS test | Two real browser tabs typing at once |
 | A05 proposal stays on its chapter | pass | Browser: proposal made on ch.1, switched to ch.2, accepted → app reopened ch.1 and applied there; ch.2 unchanged | — |
@@ -54,7 +54,12 @@ real-user validation.
 | `anna-app executa dev`: describe, `ping` (v2, sampling negotiated), `review_work` | pass |
 | Executa protocol tests (fake Agent): 7/7 | pass |
 | Background job from the window (`tools.invokeAsync`) in the harness | dispatched; failed as expected because `--no-llm` disables reverse sampling (`tool_failed`) |
-| Real Anna LLM / APS / Cloud Agent run | **not-run** — needs the owner to sign in (`anna-app login`) |
+| Real Anna host LLM (`anna-app dev --storage aps`, owner's account) | **pass** — continue (5 s), revise (accepted, bold kept), chapter review (1 verified quote); model reported by Anna: `google/gemini-3-flash-preview` |
+| Real APS storage | **pass** — sample created, edits "Saved to Anna", reloaded in a new Anna window |
+| Export via `anna.files` | **partial** — upload + download call succeeded ("Exported"); the host save dialog did not appear in the embedded test browser |
+| Background job (bundled Executa, real sampling) | **fail in local dev** — `tool_failed`: the dev storage token allows only `scope:"tool"`; with `--storage-scopes tool,app` the Executa reads a different bucket than the window. Needs the app registered as a private working draft (`anna-app apps push`) to test the app-bundled identity |
+
+Found with the real model and fixed: word-level diffs were too fragmented to review (now merged into readable hunks), and `*italic*` markers were inserted literally (now real formatting). The single real review finding was a false positive (claimed a rule the bible doesn't state) — input for the AI evaluation set.
 
 Bugs found and fixed while testing in the harness: storage `get` without `exists`/`etag` on the legacy
 backend (work "not found"), and ignored `event:"error"` stream frames (wrong error shown).
@@ -64,7 +69,7 @@ backend (work "not found"), and ignored `event:"error"` stream frames (wrong err
 ```
 npm run lint        # ESLint (0 errors)
 npm run typecheck   # tsc --noEmit
-npm test            # 52 unit tests (studio + legacy formatter)
+npm test            # 54 unit tests (studio + legacy formatter)
 npm run test:anna   # Anna bundle build + boundary check + 7 Executa protocol tests (Node 22)
 npm run build       # Next.js web build
 cd anna && npm install && npx anna-app validate --strict
@@ -72,7 +77,7 @@ cd anna && npm install && npx anna-app validate --strict
 
 ## Known gaps / next
 
-1. Real Anna run (LLM, APS, files export, background job) after the owner signs in.
+1. Bundled Executa on real Anna (needs a private working draft via `anna-app apps push`) and a check of the host save dialog in a normal browser.
 2. Verify phase: independent reviewer, keyboard-only and 200 % zoom pass, 100k-character performance
    measurement, IME check on a real Japanese input method, UI quality loop.
 3. UI polish seen on phone width: header actions wrap onto a second row; "Partially accepted" label.

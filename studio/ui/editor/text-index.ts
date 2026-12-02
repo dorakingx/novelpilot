@@ -69,9 +69,24 @@ export function buildTextIndex(doc: PMNode): TextIndex {
   };
 }
 
+/** Inline nodes for one line; model output's **bold** / *italic* become real marks, never literal asterisks. */
+function inlineNodes(schema: Schema, line: string) {
+  const nodes = [];
+  const re = /\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(line))) {
+    if (m.index > last) nodes.push(schema.text(line.slice(last, m.index)));
+    nodes.push(schema.text(m[1] ?? m[2], [schema.marks[m[1] ? "bold" : "italic"].create()]));
+    last = m.index + m[0].length;
+  }
+  if (last < line.length) nodes.push(schema.text(line.slice(last)));
+  return nodes;
+}
+
 function paragraphsSlice(schema: Schema, text: string): Slice {
   const parts = text.split("\n");
-  const nodes = parts.map((p) => schema.nodes.paragraph.create(null, p ? schema.text(p) : null));
+  const nodes = parts.map((p) => schema.nodes.paragraph.create(null, p ? inlineNodes(schema, p) : null));
   return new Slice(Fragment.from(nodes), 1, 1);
 }
 
@@ -114,8 +129,12 @@ export function applyAcceptedChanges(
 export function insertProse(tr: Transaction, index: TextIndex, offset: number, text: string): void {
   const pos = index.posAt(offset);
   const clean = text.replace(/\n{2,}/g, "\n").trim();
-  if (!clean.includes("\n")) {
+  if (!clean.includes("\n") && !/\*[^*\n]+\*/.test(clean)) {
     tr.insertText(clean, pos);
+    return;
+  }
+  if (!clean.includes("\n")) {
+    tr.replace(pos, pos, new Slice(Fragment.from(inlineNodes(tr.doc.type.schema, clean)), 0, 0));
     return;
   }
   // Start a new paragraph at the cursor, then the proposal's paragraphs.

@@ -86,6 +86,17 @@ test("diff segments compose to source (none accepted) and proposal (all accepted
   }
 });
 
+test("nearby word changes are merged into readable hunks (real-model rewrite)", () => {
+  const src = "The lighthouse door stood half open. Nagi knocked three times before she stepped in. No answer. The rail of the spiral stair was cold";
+  const prop = "The lighthouse door stood ajar. Nagi knocked three times before stepping inside, but no answer came. The spiral staircase railing felt cold";
+  const segs = diffSegments(src, prop, "en");
+  const ids = changeIds(segs);
+  assert.ok(ids.length <= 6, `got ${ids.length} hunks`);
+  assert.equal(composeAccepted(segs, new Set(ids)), prop);
+  assert.equal(composeAccepted(segs, new Set()), src);
+  for (const s of segs) if (s.kind === "change") assert.equal(src.slice(s.start, s.start + s.removed.length), s.removed);
+});
+
 test("export skips empty chapters and keeps order; project JSON re-imports with the same content", () => {
   const meta = createProjectMeta({ title: "夜の図書館", language: "ja", chapterTitles: ["始まり", "空白", "終わり"] });
   const [c1, c2, c3] = meta.chapterOrder;

@@ -102,6 +102,20 @@ test("a change that adds a paragraph break creates a real paragraph", () => {
   assert.equal(docToPlainText(doc).split("\n")[3], "誰もいない。");
 });
 
+test("inserted model prose turns *italic* / **bold** into marks, not asterisks", () => {
+  let s = state(sample);
+  const idx = buildTextIndex(s.doc);
+  const tr = s.tr;
+  insertProse(tr, idx, idx.text.length, "The *t* in *yet* slashed.\n\nShe ran **fast**.");
+  s = s.apply(tr);
+  const text = buildTextIndex(s.doc).text;
+  assert.ok(!text.includes("*"));
+  assert.ok(text.endsWith("The t in yet slashed.\nShe ran fast."));
+  const json = JSON.stringify(s.doc.toJSON());
+  assert.match(json, /"italic"/);
+  assert.match(json, /"bold"/);
+});
+
 test("insertProse at the end adds paragraphs; rangeHasMarks detects bold", () => {
   let s = state(sample);
   const idx = buildTextIndex(s.doc);

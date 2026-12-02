@@ -43,7 +43,35 @@ export function diffSegments(source: string, proposed: string, language: WorkLan
       change.added += text;
     }
   }
-  return out;
+  return mergeNearbyChanges(out);
+}
+
+/**
+ * Real rewrites produce many word-sized changes separated by a space or a one-letter word, which are hard
+ * to review. Changes separated only by whitespace or a very short gap (≤ 3 characters, no line break) are
+ * merged into one change; offsets stay exact because the gap text is carried into both sides.
+ */
+function mergeNearbyChanges(segs: DiffSegment[]): DiffSegment[] {
+  const out: DiffSegment[] = [];
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i];
+    const prev = out[out.length - 1];
+    const next = segs[i + 1];
+    if (s.kind === "equal" && prev?.kind === "change" && next?.kind === "change" && s.text.length <= 3 && !s.text.includes("\n")) {
+      prev.removed += s.text + next.removed;
+      prev.added += s.text + next.added;
+      i++;
+      continue;
+    }
+    if (s.kind === "change" && prev?.kind === "change") {
+      prev.removed += s.removed;
+      prev.added += s.added;
+      continue;
+    }
+    out.push(s.kind === "change" ? { ...s } : s);
+  }
+  let id = 0;
+  return out.map((s) => (s.kind === "change" ? { ...s, id: id++ } : s));
 }
 
 /** Text that results from accepting only the listed change ids. */
