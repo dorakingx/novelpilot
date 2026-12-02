@@ -12,7 +12,7 @@ real-user validation.
 | Brief & rules | done | `SPEC.md` (scope and A01–A15 from the owner's request) |
 | Design | done | `docs/architecture.md` (layers, storage keys, proposal rules, Anna decisions) |
 | Build | core done | web studio working end to end; Anna bundle + Executa built and validated locally |
-| Verify / QA | started | unit/protocol tests + browser checks below; independent review, a11y and performance passes not done |
+| Verify / QA | in progress | independent review (8 major findings, all fixed with regression tests), E2E 9/9 incl. axe and 100k perf, AI eval on Anna (17/20; review pass^3 5/6) — see `docs/ai-eval.md`. UI quality loop not run yet |
 | Release prep | not started | nothing pushed, deployed or submitted |
 
 ## Baseline (previous version, `main` @ 56722ab, reproduced 2026-12-02)
@@ -28,10 +28,10 @@ real-user validation.
 
 | ID | Grade | Evidence | Not yet verified |
 |---|---|---|---|
-| A01 write without AI, IME | partial | Browser: typed a new paragraph, Enter, selection, undo/redo (web, EN). All Enter handlers in studio inputs check `isComposing`; the editor is ProseMirror (native IME handling) | Real Japanese IME composition on macOS/Windows/iOS |
+| A01 write without AI, IME | pass (emulated IME) | Browser: typed a new paragraph, Enter, selection, undo/redo (web, EN). All Enter handlers in studio inputs check `isComposing`; the editor is ProseMirror (native IME handling) | E2E: CDP IME composition inserts once; Enter while composing does not commit. Not tried with a physical Japanese keyboard |
 | A02 reload restores | pass (web + real Anna) | Browser: typed → "Saved in this browser" → reload → same text, same chapter (`#work=` + per-device resume point). Unit: `storage.test.ts` save→reload | — (real Anna: a new Anna window loaded the work and inserted text from APS) |
 | A03 save failure | pass (unit) / partial (UI) | `saver.test.ts`: injected network failure keeps text, status `error`, backoff retry succeeds; quota not auto-retried. UI banner with Retry + "Export the text" | Forcing offline in a real browser session |
-| A04 two tabs | pass (unit) / partial (UI) | `saver.test.ts`: second writer gets a conflict; "use mine" keeps theirs in history, "open theirs" keeps mine in history; IndexedDB CAS test | Two real browser tabs typing at once |
+| A04 two tabs | pass | `saver.test.ts`: second writer gets a conflict; "use mine" keeps theirs in history, "open theirs" keeps mine in history; IndexedDB CAS test | E2E: two real tabs typing at once → visible conflict; the losing tab's text found in History |
 | A05 proposal stays on its chapter | pass | Browser: proposal made on ch.1, switched to ch.2, accepted → app reopened ch.1 and applied there; ch.2 unchanged | — |
 | A06 late result vs manual edits | pass (unit) | `proposals.test.ts`: changed source → conflict; moved-but-unique text relocated; ambiguous → conflict. UI shows "original text changed" with copy / ask again | Browser repro with a slow live model |
 | A07 partial accept + one undo | pass | `editor.test.ts` (marks outside the change kept, heading kept, one undo restores exactly); browser: 2 of 3 changes accepted, bold kept, "Undo accept" restored the paragraph | Japanese multi-paragraph proposal in the browser |
@@ -39,9 +39,9 @@ real-user validation.
 | A09 cancel / reload / resume | partial | Unit: cancel aborts and discards late result; reload marks in-flight requests `unknown` (not re-sent). Executa protocol test: re-invoking a run does not re-pay finished chapters; quota stops the run keeping finished chapters | Live cancel in Anna; Cloud Agent sleep/restart |
 | A10 Anna auth / credit failure | partial | Adapter maps `APP_QUOTA_EXCEEDED` / `APP_NOT_GRANTED` / error frames; harness (`--no-llm`): refusal shown as "AI is not available here", nothing applied. `check-anna-bundle.mjs`: no provider code or `/api/` paths in the Anna bundle | Real Anna account with low credit |
 | A11 reorder / archive / restore | partial | Unit: stable ids across reorder/remove/restore; shelf archive/restore implemented | Browser pass over archive → restore with proposals and history |
-| A12 export / re-import | partial | Unit: JA export keeps order and punctuation; project JSON round-trips bodies exactly; unknown versions refused | 100k-character work; printed PDF glyph check |
+| A12 export / re-import | partial | Unit: JA export keeps order and punctuation; project JSON round-trips bodies exactly; unknown versions refused | 102k-character import/edit measured (open 97 ms, switch ~50 ms, worst key 16 ms); printed PDF glyph check not run |
 | A13 isolation | partial | Revisions from another work are refused (unit). Anna: data only in the app's `scope:"app"` bucket under the host's user identity; no client-supplied user id | Two real Anna accounts |
-| A14 keyboard / phone / zoom | partial | Browser: 390 px — no horizontal scroll; panels become drawers below 1080 px; reorder has keyboard buttons; shortcuts listed in Display settings | Full keyboard-only pass, 320 px, 200 % text, screen reader |
+| A14 keyboard / phone / zoom | pass (automated) | Browser: 390 px — no horizontal scroll; panels become drawers below 1080 px; reorder has keyboard buttons; shortcuts listed in Display settings | E2E: keyboard-only create → write; no horizontal scroll at 320/390/640 px; axe 0 serious/critical (light+dark). Screen reader not tried |
 | A15 icon | partial | `artifacts/brand/sheet.png`: 16/32/48/120 px on light and dark, mono variant, round and rounded masks | Anna listing image spec check at release |
 
 ## Anna target (checked 2026-12-02)
@@ -81,8 +81,7 @@ cd anna && npm install && npx anna-app validate --strict
 ## Known gaps / next
 
 1. Bundled Executa on real Anna (needs a private working draft via `anna-app apps push`) and a check of the host save dialog in a normal browser.
-2. Verify phase: independent reviewer, keyboard-only and 200 % zoom pass, 100k-character performance
-   measurement, IME check on a real Japanese input method, UI quality loop.
+2. UI quality loop (independent critique rounds); physical-keyboard IME check; printed PDF check.
 3. UI polish seen on phone width: header actions wrap onto a second row; "Partially accepted" label.
-4. AI output quality evaluation set (20 small tasks) — not started; no model quality claims are made.
+4. AI quality: see `docs/ai-eval.md` (Japanese review over-flags; 'no changes' revise state).
 5. Structure-level AI (outline suggestions) and bible extraction from text — not implemented.

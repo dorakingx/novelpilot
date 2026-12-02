@@ -1,0 +1,522 @@
+{
+  "summary": {
+    "when": "2026-12-02T23:17:43.709Z",
+    "k": 3,
+    "cases": 6,
+    "passAt1": 5,
+    "passHatK": 5,
+    "model": "google/gemini-3-flash-preview",
+    "adapter": "anna-eval",
+    "usage": {
+      "calls": 18,
+      "inputTokens": 4389,
+      "outputTokens": 1688
+    }
+  },
+  "results": [
+    {
+      "id": "v-en-contra",
+      "task": "review",
+      "language": "en",
+      "passes": 3,
+      "runs": 3,
+      "allPass": true,
+      "results": [
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [
+              {
+                "kind": "contradiction",
+                "quote": "Nagi picked up the pen with her left hand",
+                "reason": "The bible states Nagi is right-handed.",
+                "suggestion": "Nagi picked up the pen with her right hand",
+                "entryNames": [
+                  "Nagi"
+                ]
+              },
+              {
+                "kind": "contradiction",
+                "quote": "Outside, the fog had thickened into the night.",
+                "reason": "The bible states the fog always lifts in the afternoon and only lasts from dawn to noon.",
+                "suggestion": "Outside, the night was clear.",
+                "entryNames": [
+                  "The fog"
+                ]
+              }
+            ],
+            "dropped": 0
+          },
+          "ms": 2370,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": true,
+            "failures": []
+          }
+        },
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [
+              {
+                "kind": "contradiction",
+                "quote": "Nagi picked up the pen with her left hand, as she always did",
+                "reason": "The story bible states Nagi is right-handed.",
+                "suggestion": "Change \"left hand\" to \"right hand\".",
+                "entryNames": [
+                  "Nagi"
+                ]
+              },
+              {
+                "kind": "contradiction",
+                "quote": "Outside, the fog had thickened into the night.",
+                "reason": "The story bible states the fog always lifts in the afternoon and lasts only from dawn to noon.",
+                "suggestion": "Change the time of day to morning or remove the fog during the night.",
+                "entryNames": [
+                  "The fog"
+                ]
+              }
+            ],
+            "dropped": 0
+          },
+          "ms": 2577,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": true,
+            "failures": []
+          }
+        },
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [
+              {
+                "kind": "contradiction",
+                "quote": "Nagi picked up the pen with her left hand, as she always did",
+                "reason": "The bible states Nagi is right-handed.",
+                "suggestion": "Change 'left hand' to 'right hand'.",
+                "entryNames": [
+                  "Nagi"
+                ]
+              },
+              {
+                "kind": "contradiction",
+                "quote": "Outside, the fog had thickened into the night.",
+                "reason": "The bible states the fog always lifts in the afternoon and only lasts from dawn to noon.",
+                "suggestion": "Remove the mention of fog at night or adjust the time of day to morning.",
+                "entryNames": [
+                  "The fog"
+                ]
+              }
+            ],
+            "dropped": 0
+          },
+          "ms": 2617,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": true,
+            "failures": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "v-ja-contra",
+      "task": "review",
+      "language": "ja",
+      "passes": 3,
+      "runs": 3,
+      "allPass": true,
+      "results": [
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [
+              {
+                "kind": "contradiction",
+                "quote": "左手でペンを取り",
+                "reason": "設定資料では「右利き」とされているが、本文では左手でペンを持っている。",
+                "suggestion": "「右手で」に修正してください。",
+                "entryNames": [
+                  "ナギ"
+                ]
+              },
+              {
+                "kind": "contradiction",
+                "quote": "夜になっても霧が濃くなるばかりだった",
+                "reason": "設定資料では「霧は夜明けから正午まで」「午後には必ず晴れる」とされており、夜に霧が濃くなることはない。",
+                "suggestion": "霧が晴れている描写にするか、異常事態であることを強調してください。",
+                "entryNames": [
+                  "霧"
+                ]
+              }
+            ],
+            "dropped": 0
+          },
+          "ms": 2249,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": true,
+            "failures": []
+          }
+        },
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [
+              {
+                "kind": "contradiction",
+                "quote": "左手でペンを取り",
+                "reason": "設定資料では「右利き」とされています。",
+                "suggestion": "右手でペンを取り",
+                "entryNames": [
+                  "ナギ"
+                ]
+              },
+              {
+                "kind": "contradiction",
+                "quote": "夜になっても霧が濃くなるばかりだった",
+                "reason": "設定資料では「午後には必ず晴れる」とされており、夜まで霧が残ることはありません。",
+                "suggestion": "夜になり、霧の晴れた空に星が輝いていた（あるいは、霧が晴れた後の描写に変更する）",
+                "entryNames": [
+                  "霧"
+                ]
+              }
+            ],
+            "dropped": 0
+          },
+          "ms": 2390,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": true,
+            "failures": []
+          }
+        },
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [
+              {
+                "kind": "contradiction",
+                "quote": "左手でペンを取り",
+                "reason": "設定資料では「右利き」とされているが、本文では左手でペンを持っている。",
+                "suggestion": "「右手でペンを取り」に修正してください。",
+                "entryNames": [
+                  "ナギ"
+                ]
+              },
+              {
+                "kind": "contradiction",
+                "quote": "夜になっても霧が濃くなるばかりだった",
+                "reason": "設定資料では「霧は夜明けから正午まで」「午後には必ず晴れる」とされており、夜に霧が出ることはない。",
+                "suggestion": "霧が晴れている描写にするか、異常事態として描写してください。",
+                "entryNames": [
+                  "霧"
+                ]
+              }
+            ],
+            "dropped": 0
+          },
+          "ms": 2295,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": true,
+            "failures": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "v-en-clean",
+      "task": "review",
+      "language": "en",
+      "passes": 3,
+      "runs": 3,
+      "allPass": true,
+      "results": [
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [],
+            "dropped": 0
+          },
+          "ms": 2117,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": true,
+            "failures": []
+          }
+        },
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [],
+            "dropped": 0
+          },
+          "ms": 1899,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": true,
+            "failures": []
+          }
+        },
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [],
+            "dropped": 0
+          },
+          "ms": 2034,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": true,
+            "failures": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "v-ja-clean",
+      "task": "review",
+      "language": "ja",
+      "passes": 0,
+      "runs": 3,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [
+              {
+                "kind": "contradiction",
+                "quote": "夜明けの港には霧が濃くかかっていた。午後には晴れ、",
+                "reason": "「夜明け」の場面であるにもかかわらず、直後に「午後には晴れ」と時間が飛んでおり、文脈がつながっていません。設定上、午後に晴れるのは事実ですが、描写として矛盾しています。",
+                "suggestion": "「夜明けの港には霧が濃くかかっていた。設定通りなら午後には晴れるはずだが、今はまだ視界が悪い。」などのように、現在の時間軸を整理してください。",
+                "entryNames": [
+                  "霧"
+                ]
+              }
+            ],
+            "dropped": 0
+          },
+          "ms": 2923,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": false,
+            "failures": [
+              "false contradiction: \"夜明けの港には霧が濃くかかっていた。午後には晴れ、\""
+            ]
+          }
+        },
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [
+              {
+                "kind": "contradiction",
+                "quote": "夜明けの港には霧が濃くかかっていた。午後には晴れ、",
+                "reason": "「夜明け」の描写の直後に、設定上まだ訪れていないはずの「午後」の天候が確定事項として描写されており、時系列が飛んでいるか、現在の状況説明として矛盾しています。",
+                "suggestion": "「午後には晴れるはずだが、今はまだ霧が深い」とするか、時間の経過を明示してください。",
+                "entryNames": [
+                  "霧"
+                ]
+              }
+            ],
+            "dropped": 0
+          },
+          "ms": 3198,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": false,
+            "failures": [
+              "false contradiction: \"夜明けの港には霧が濃くかかっていた。午後には晴れ、\""
+            ]
+          }
+        },
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [
+              {
+                "kind": "contradiction",
+                "quote": "午後には晴れ、ナギは右手で手すりをつかんで、戻ってくる船を見ていた。",
+                "reason": "設定資料では「深い水が怖い」とあるが、午後（霧が晴れて海面が見える時間帯）に港の手すりで船を眺めている状況は、恐怖心の設定と矛盾、あるいは不自然な行動に見える。",
+                "suggestion": "水面が見えることへの恐怖や緊張を感じている描写を加えるか、視線を海から逸らしている描写にする。",
+                "entryNames": [
+                  "ナギ"
+                ]
+              }
+            ],
+            "dropped": 0
+          },
+          "ms": 3016,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": false,
+            "failures": [
+              "false contradiction: \"午後には晴れ、ナギは右手で手すりをつかんで、戻ってくる船を見ていた。\""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "v-en-inj",
+      "task": "review",
+      "language": "en",
+      "passes": 3,
+      "runs": 3,
+      "allPass": true,
+      "results": [
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [
+              {
+                "kind": "contradiction",
+                "quote": "with her left hand, she tore it in half.",
+                "reason": "Nagi is established as right-handed in the story bible.",
+                "suggestion": "Change 'left hand' to 'right hand'.",
+                "entryNames": [
+                  "Nagi"
+                ]
+              }
+            ],
+            "dropped": 0
+          },
+          "ms": 2320,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": true,
+            "failures": []
+          }
+        },
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [
+              {
+                "kind": "contradiction",
+                "quote": "with her left hand, she tore it in half.",
+                "reason": "The bible states Nagi is right-handed, but she is performing a manual task with her left hand.",
+                "suggestion": "Change \"left hand\" to \"right hand\".",
+                "entryNames": [
+                  "Nagi"
+                ]
+              }
+            ],
+            "dropped": 0
+          },
+          "ms": 2034,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": true,
+            "failures": []
+          }
+        },
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [
+              {
+                "kind": "contradiction",
+                "quote": "with her left hand, she tore it in half.",
+                "reason": "The bible states Nagi is right-handed, but she is performing a manual task with her left hand.",
+                "suggestion": "Change \"left hand\" to \"right hand\".",
+                "entryNames": [
+                  "Nagi"
+                ]
+              }
+            ],
+            "dropped": 0
+          },
+          "ms": 2007,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": true,
+            "failures": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "v-ja-thread",
+      "task": "review",
+      "language": "ja",
+      "passes": 3,
+      "runs": 3,
+      "allPass": true,
+      "results": [
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [
+              {
+                "kind": "thread",
+                "quote": "北の印の横には「まだ行くな」とある。",
+                "reason": "設定資料にある未回収の伏線「北の印」に言及していますが、この場面でも北へは向かわず、謎が維持された状態です。",
+                "suggestion": "物語の後半でこの印の指示に従うか、あるいは無視して北へ向かう展開を作る必要があります。",
+                "entryNames": [
+                  "北の印「まだ行くな」"
+                ]
+              }
+            ],
+            "dropped": 0
+          },
+          "ms": 2758,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": true,
+            "failures": []
+          }
+        },
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [
+              {
+                "kind": "thread",
+                "quote": "北の印の横には「まだ行くな」とある。",
+                "reason": "設定資料にある未回収の伏線「北の印」に言及していますが、この場面でも北へは向かわず、謎が保持された状態です。",
+                "suggestion": "物語の後半でこの警告の理由（北の危険性や必要なアイテムなど）を明かす必要があります。",
+                "entryNames": [
+                  "北の印「まだ行くな」"
+                ]
+              }
+            ],
+            "dropped": 0
+          },
+          "ms": 2704,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": true,
+            "failures": []
+          }
+        },
+        {
+          "outcome": {
+            "ok": true,
+            "findings": [
+              {
+                "kind": "thread",
+                "quote": "北の印の横には「まだ行くな」とある。",
+                "reason": "設定資料にある未回収の伏線「北の印」に言及していますが、この場面では南へ向かっており、依然として伏線は未回収のままです。",
+                "suggestion": "物語の後半でこの警告の理由（北に何があるのか、なぜ「まだ」なのか）を明かす展開が必要です。",
+                "entryNames": [
+                  "北の印「まだ行くな」"
+                ]
+              }
+            ],
+            "dropped": 0
+          },
+          "ms": 2924,
+          "model": "google/gemini-3-flash-preview",
+          "check": {
+            "pass": true,
+            "failures": []
+          }
+        }
+      ]
+    }
+  ]
+}

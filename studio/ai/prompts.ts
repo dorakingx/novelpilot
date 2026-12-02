@@ -92,8 +92,8 @@ export function revisePrompt(i: ReviseInput): string {
     head(i.contextAfter, 400) || "—",
     ja ? "## 依頼" : "## Task",
     ja
-      ? `${i.instruction || "意味と出来事を変えずに、読みやすく推敲してください。"}\n推敲後の「推敲する部分」だけを出力してください。説明や前置きは書かないでください。段落の区切りは改行で示してください。`
-      : `${i.instruction || "Improve readability without changing meaning or events."}\nOutput only the revised passage — no explanation or preface. Mark paragraph breaks with a newline.`,
+      ? `${i.instruction || "意味と出来事を変えずに、読みやすく推敲してください。"}\n人名・数・左右や色などの具体的な描写、設定資料の事実は、指示がない限り削らず残してください。\n推敲後の「推敲する部分」だけを出力してください。説明や前置きは書かないでください。段落の区切りは改行で示してください。`
+      : `${i.instruction || "Improve readability without changing meaning or events."}\nKeep names, numbers and concrete details (which hand, colours, objects) and every story-bible fact unless the author asks to remove them.\nOutput only the revised passage — no explanation or preface. Mark paragraph breaks with a newline.`,
   ].join("\n\n");
 }
 
@@ -117,8 +117,8 @@ export function reviewPrompt(i: ReviewInput): string {
     head(i.chapterText, CONTEXT_LIMITS.reviewChapter),
     ja ? "## 出力" : "## Output",
     ja
-      ? `次のJSONだけを返してください: ${schema}\nkind: contradiction=設定や前の記述との矛盾の候補 / check=確認が必要な点 / style=文体の提案 / thread=未回収の伏線。quote は本文からそのまま写した短い一節（40字以内）。見つからなければ {"findings":[]}。`
-      : `Return only this JSON: ${schema}\nkind: contradiction = possible conflict with the bible or earlier text / check = needs the author's confirmation / style = style suggestion / thread = unresolved setup. quote must be a short exact excerpt from the chapter (≤ 25 words). If nothing is found return {"findings":[]}.`,
+      ? `次のJSONだけを返してください: ${schema}\nkind: contradiction=設定資料に書かれた事実や前の記述と両立しない記述（時間の経過や場面転換は矛盾ではない）/ check=確信が持てないが確認してほしい点 / style=文体の提案 / thread=未回収の伏線。確信が持てない場合は contradiction ではなく check にしてください。quote は本文からそのまま写した短い一節（40字以内）。見つからなければ {"findings":[]}。`
+      : `Return only this JSON: ${schema}\nkind: contradiction = a statement that cannot be true together with a stated bible fact or earlier text (time passing or a scene change is not a contradiction) / check = unsure, worth the author's look / style = style suggestion / thread = unresolved setup. When unsure, use check, not contradiction. quote must be a short exact excerpt from the chapter (≤ 25 words). If nothing is found return {"findings":[]}.`,
   ]
     .filter(Boolean)
     .join("\n\n");

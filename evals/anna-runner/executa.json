@@ -1,0 +1,1 @@
+{ "tool_id": "tool-dev-novelpilot-eval", "slug": "novelpilot-eval", "name": "NovelPilot eval runner (dev only)", "version": "0.0.1", "executa_type": "tool", "type": "node", "enabled": true, "description": "Dev-only: one Anna reverse-sampling call per invoke, for the frozen eval set." }

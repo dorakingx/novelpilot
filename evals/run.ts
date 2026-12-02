@@ -28,12 +28,44 @@ class ServerAdapter implements LlmAdapter {
   }
 }
 
+/** Anna model via the official CLI and a dev-only Executa (reverse sampling, billed to the signed-in Anna user). */
+class AnnaCliAdapter implements LlmAdapter {
+  readonly id = "anna-eval";
+  readonly label = "Anna reverse sampling (eval)";
+  async complete(req: LlmRequest): Promise<LlmResult> {
+    usage.calls++;
+    const { execFileSync } = await import("node:child_process");
+    const argsJson = JSON.stringify({ system: req.system, prompt: req.prompt, max_tokens: req.maxOutputTokens, json: req.format === "json", temperature: req.temperature });
+    let out = "";
+    try {
+      out = execFileSync("npx", ["anna-app", "executa", "dev", "--dir", "../evals/anna-runner", "--invoke", "sample", "--args", argsJson, "--app-slug", "anna", "--json"], {
+        cwd: `${__dirname}/../anna`,
+        encoding: "utf8",
+        timeout: 150_000,
+        maxBuffer: 8 * 1024 * 1024,
+      });
+    } catch (e) {
+      throw new LlmError("network", `cli failed: ${String((e as Error).message).slice(0, 200)}`);
+    }
+    const line = out.trim().split("\n").filter((l) => l.startsWith("{")).pop() ?? "{}";
+    const r = JSON.parse(line) as { success?: boolean; error?: string; data?: { text: string; model?: string; stopReason?: string; usage?: { inputTokens?: number; outputTokens?: number } } };
+    if (!r.success || !r.data) {
+      const msg = r.error ?? "failed";
+      throw new LlmError(/-32002/.test(msg) ? "quota" : /-32001|-32009/.test(msg) ? "auth" : "unknown", msg);
+    }
+    usage.inputTokens += r.data.usage?.inputTokens ?? 0;
+    usage.outputTokens += r.data.usage?.outputTokens ?? 0;
+    const sr = r.data.stopReason;
+    return { text: r.data.text, model: r.data.model, stopReason: sr === "maxTokens" ? "max-tokens" : sr === "endTurn" ? "end" : "other", usage: r.data.usage };
+  }
+}
+
 const args = process.argv.slice(2);
 const k = Number(args[args.indexOf("--k") + 1]) || 1;
 const only = args.includes("--only") ? args[args.indexOf("--only") + 1].split(",") : null;
 const file = JSON.parse(readFileSync(`${__dirname}/cases.json`, "utf8"));
 const cases: Case[] = file.cases.filter((c: Case) => !only || only.includes(c.id));
-const adapter = new ServerAdapter();
+const adapter: LlmAdapter = args.includes("--anna") ? new AnnaCliAdapter() : new ServerAdapter();
 const entries = (c: Case): BibleEntry[] =>
   c.bible.map((b, i) => ({ id: `b${i}`, kind: b.kind as BibleEntry["kind"], name: b.name, summary: b.summary, details: "", origin: "author", locked: b.locked, updatedAt: "" }));
 
@@ -78,6 +110,7 @@ const summary = {
   passAt1: results.reduce((n, r) => n + (r.results[0].check.pass ? 1 : 0), 0),
   passHatK: results.filter((r) => r.allPass).length,
   model: results.flatMap((r) => r.results.map((x) => x.model)).find(Boolean) ?? null,
+  adapter: adapter.id,
   usage,
 };
 console.log(JSON.stringify(summary));
