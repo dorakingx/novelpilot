@@ -76,7 +76,7 @@ export class StudioRepository {
     opts: { bible?: StoryBibleDoc; bodies?: Record<Id, ManuscriptDoc>; kind?: RevisionKind } = {}
   ): Promise<Stored<ProjectMeta>> {
     // Bodies and bible first; the project only appears on the shelf once its meta is written last.
-    for (const chapterId of meta.chapterOrder) {
+    for (const chapterId of Object.keys(meta.chapters)) {
       const body = opts.bodies?.[chapterId];
       await this.initChapter(meta, chapterId, body, opts.kind ?? "import");
     }
@@ -221,7 +221,19 @@ export class StudioRepository {
     try {
       headEtag = await this.storage.put(keys.head(projectId, chapterId), nextHead, { ifMatch: opts.headEtag });
     } catch (e) {
-      await this.storage.deleteBlob(keys.rev(projectId, rev.id)).catch(() => undefined);
+      if (e instanceof StorageError && e.code === "conflict") {
+        await this.storage.deleteBlob(keys.rev(projectId, rev.id)).catch(() => undefined);
+        throw e;
+      }
+      // Ambiguous failure (timeout, network): the head may have been written. Re-read before cleaning up,
+      // so the body the head points at is never deleted.
+      const now = await this.storage.get<ChapterHead>(keys.head(projectId, chapterId)).catch(() => null);
+      if (now?.value.headRevisionId === rev.id) {
+        headEtag = now.etag;
+        for (const d of dropped) await this.storage.deleteBlob(keys.rev(projectId, d.id)).catch(() => undefined);
+        return { revision: rev, headEtag, head: now.value };
+      }
+      if (now) await this.storage.deleteBlob(keys.rev(projectId, rev.id)).catch(() => undefined);
       throw e;
     }
     for (const d of dropped) await this.storage.deleteBlob(keys.rev(projectId, d.id)).catch(() => undefined);
@@ -294,10 +306,10 @@ export class StudioRepository {
     });
   }
 
-  /** Every chapter body at its head, in order — for export and review context. */
+  /** Every chapter body at its head (including chapters removed from the order) — for export and backups. */
   async loadAllBodies(meta: ProjectMeta): Promise<Record<Id, ManuscriptDoc>> {
     const out: Record<Id, ManuscriptDoc> = {};
-    for (const id of meta.chapterOrder) {
+    for (const id of [...meta.chapterOrder, ...Object.keys(meta.chapters).filter((c) => !meta.chapterOrder.includes(c))]) {
       const { revision } = await this.loadChapter(meta.id, id);
       out[id] = revision?.doc ?? emptyDoc();
     }

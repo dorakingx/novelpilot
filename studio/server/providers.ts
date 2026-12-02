@@ -1,6 +1,7 @@
 
 import { getPrimaryProvider, getProviderConfig, isProviderConfigured, type LlmProvider } from "@/lib/llm-config";
 import type { AiErrorCode } from "../domain/types";
+import { systemPrompt } from "../ai/prompts";
 
 /**
  * Web-target model call. One provider per request: no cross-provider fallback, no mock, no fallback prose.
@@ -30,7 +31,10 @@ export interface CompleteErr {
   error: { code: AiErrorCode; message: string; retryable: boolean };
 }
 
-const MAX_PROMPT_CHARS = 120_000;
+const MAX_PROMPT_CHARS = 60_000;
+const MAX_OUTPUT_TOKENS = 4096;
+/** Only the studio's own system prompts are accepted, so the route can't be used as a general model proxy. */
+const ALLOWED_SYSTEM = new Set([systemPrompt("ja"), systemPrompt("en")]);
 
 function fail(code: AiErrorCode, message: string): CompleteErr {
   return { ok: false, error: { code, message, retryable: code === "network" || code === "timeout" || code === "rate-limit" } };
@@ -49,15 +53,16 @@ function codeForStatus(status: number, body: string): AiErrorCode {
 export function validateBody(raw: unknown): CompleteBody | CompleteErr {
   const b = raw as Partial<CompleteBody>;
   if (!b || typeof b.prompt !== "string" || typeof b.system !== "string") return fail("unknown", "invalid request");
-  if (b.prompt.length + b.system.length > MAX_PROMPT_CHARS) return fail("unknown", "request too large");
-  const maxOutputTokens = Math.max(64, Math.min(8192, Number(b.maxOutputTokens) || 1024));
+  if (!ALLOWED_SYSTEM.has(b.system)) return fail("unknown", "invalid request");
+  if (b.prompt.length > MAX_PROMPT_CHARS) return fail("unknown", "request too large");
+  const maxOutputTokens = Math.max(64, Math.min(MAX_OUTPUT_TOKENS, Number(b.maxOutputTokens) || 1024));
   return {
     system: b.system,
     prompt: b.prompt,
     maxOutputTokens,
     format: b.format === "json" ? "json" : "text",
     temperature: typeof b.temperature === "number" ? Math.max(0, Math.min(1.5, b.temperature)) : undefined,
-    provider: b.provider === "google" || b.provider === "openrouter" ? b.provider : "auto",
+    provider: "auto", // the server decides; callers cannot pick a provider
   };
 }
 

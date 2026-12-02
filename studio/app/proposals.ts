@@ -16,7 +16,10 @@ export function makeTarget(input: {
   kind: AiProposal["kind"];
 }): AiTarget {
   const sourceText = input.kind === "continue" ? input.text.slice(Math.max(0, input.from - ANCHOR_CHARS), input.from) : input.text.slice(input.from, input.to);
+  const first = sourceText ? input.text.indexOf(sourceText) : -1;
+  const sourceUnique = first >= 0 && input.text.indexOf(sourceText, first + 1) < 0;
   return {
+    sourceUnique,
     projectId: input.projectId,
     chapterId: input.chapterId,
     baseRevisionId: input.baseRevisionId,
@@ -39,12 +42,13 @@ export function locateTarget(p: Pick<AiProposal, "kind" | "target">, currentText
     const anchor = t.sourceText;
     if (currentText.slice(t.from - anchor.length, t.from) === anchor && t.from <= currentText.length) return { start: t.from, end: t.from };
     if (!anchor) return t.from <= currentText.length ? { start: t.from, end: t.from } : null;
+    if (!t.sourceUnique) return null;
     const first = currentText.indexOf(anchor);
     if (first < 0 || currentText.indexOf(anchor, first + 1) >= 0) return null;
     return { start: first + anchor.length, end: first + anchor.length };
   }
   if (currentText.slice(t.from, t.to) === t.sourceText) return { start: t.from, end: t.to };
-  if (!t.sourceText) return null;
+  if (!t.sourceText || !t.sourceUnique) return null;
   const first = currentText.indexOf(t.sourceText);
   if (first < 0 || currentText.indexOf(t.sourceText, first + 1) >= 0) return null;
   return { start: first, end: first + t.sourceText.length };

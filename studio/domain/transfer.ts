@@ -1,4 +1,4 @@
-import { createProjectMeta, emptyBible, newBibleEntry, now, orderedChapters } from "./project";
+import { createProjectMeta, emptyBible, newBibleEntry, newChapterMeta, now, orderedChapters } from "./project";
 import { docToMarkdown, docToPlainText, markdownToDoc, plainTextToDoc, sanitizeDoc } from "./text";
 import type { BibleEntry, BibleKind, Id, ManuscriptDoc, ProjectMeta, StoryBibleDoc, WorkLanguage } from "./types";
 
@@ -222,6 +222,15 @@ export function importProjectJson(content: string): ImportedWork {
       bodies[newIdForChapter] = sanitizeDoc(file.bodies?.[oldId]);
     });
     const idMap = new Map(file.meta.chapterOrder.map((old, i) => [old, meta.chapterOrder[i]]));
+    // Chapters the author removed from the order stay restorable after a round trip.
+    for (const oldId of Object.keys(file.meta.chapters ?? {})) {
+      if (idMap.has(oldId)) continue;
+      const src = file.meta.chapters[oldId];
+      const c = { ...newChapterMeta(String(src.title ?? "")), synopsis: String(src.synopsis ?? ""), pov: String(src.pov ?? ""), status: src.status ?? "drafting" };
+      meta.chapters[c.id] = c;
+      bodies[c.id] = sanitizeDoc(file.bodies?.[oldId]);
+      idMap.set(oldId, c.id);
+    }
     const entryMap = new Map<string, string>();
     const entries: BibleEntry[] = (file.bible?.entries ?? []).map((e) => {
       const ne = newBibleEntry(BIBLE_KINDS.includes(e.kind) ? e.kind : "event", String(e.name ?? ""), e.origin ?? "author");
@@ -229,7 +238,7 @@ export function importProjectJson(content: string): ImportedWork {
       return { ...ne, summary: String(e.summary ?? ""), details: String(e.details ?? ""), locked: Boolean(e.locked) };
     });
     for (const [oldId, newChapterId] of idMap) {
-      const refs = file.meta.chapters?.[oldId]?.bibleRefs ?? [];
+      const refs: string[] = file.meta.chapters?.[oldId]?.bibleRefs ?? [];
       meta.chapters[newChapterId].bibleRefs = refs.map((r) => entryMap.get(r)).filter((x): x is string => Boolean(x));
     }
     const threads = (file.bible?.threads ?? [])

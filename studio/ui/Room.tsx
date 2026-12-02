@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { generateContinuation, generateReview, generateRevision } from "../ai/jobs";
+import { CONTEXT_LIMITS } from "../ai/prompts";
 import { errorInfo } from "../ai/llm";
 import { finishJob, locateTarget, makeTarget, patchProposal, recordProposal, recordReview } from "../app/proposals";
 import { useWork } from "../app/useWork";
@@ -241,8 +242,7 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
       const ed = editor.current;
       const s = w.saver.current;
       if (!ed || !s) return;
-      const loc = locateTarget(p, ed.getText());
-      if (!loc) {
+      if (!locateTarget(p, ed.getText())) {
         await setProposal(p.id, (x) => ({ ...x, state: "conflict" }));
         return;
       }
@@ -250,17 +250,28 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
         setNotice(t.saveFailed);
         return;
       }
+      // Locate again after the save round trip: the author may have typed meanwhile.
+      const loc = locateTarget(p, ed.getText());
+      if (!loc) {
+        await setProposal(p.id, (x) => ({ ...x, state: "conflict" }));
+        return;
+      }
       let partial = false;
+      let applied = true;
       if (p.kind === "continue") {
         ed.insertAt(loc.start, p.proposedText);
       } else {
         const c = composeForAccept(p, meta.language, accepted);
         partial = c.partial;
-        ed.applyChanges(loc.start, c.segments, c.accepted);
+        applied = ed.applyChanges(loc.start, c.segments, c.accepted);
+      }
+      if (!applied) {
+        await setProposal(p.id, (x) => ({ ...x, state: "conflict" }));
+        return;
       }
       s.markNext("ai-accept", p.kind);
       s.update(ed.getDoc());
-      await s.flush();
+      if (!(await s.flush())) setNotice(t.saveFailed); // text is applied and kept; the save banner offers retry
       setUndoable((u) => ({ ...u, [p.id]: JSON.stringify(ed.getDoc()) }));
       await setProposal(p.id, (x) => ({ ...x, state: partial ? "partially-accepted" : "accepted", appliedRevisionId: s.state.headRevisionId ?? undefined }));
   };
@@ -343,9 +354,13 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
         { language: meta.language, chapterTitle: meta.chapters[chapterId].title, chapterText: text, bible: ctx, earlierSummary: earlier },
         { signal: ctrl.signal }
       );
+      const reviewed = Math.min(text.length, CONTEXT_LIMITS.reviewChapter);
+      const whole = reviewed === text.length;
       done = {
         ...run,
-        status: r.findings.length ? "findings" : "no-findings",
+        coverage: { reviewed, total: text.length },
+        // "No issues found" only when the whole chapter was read and nothing was discarded.
+        status: r.findings.length ? "findings" : whole && r.dropped === 0 ? "no-findings" : "partial",
         finishedAt: new Date().toISOString(),
         droppedUnverifiable: r.dropped,
         model: r.model,
@@ -800,7 +815,11 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
           }}
           onRestore={async (revId) => {
             const s = w.saver.current;
-            if (!s || !(await s.flush())) return;
+            editor.current?.editor()?.setEditable(false);
+            if (!s || !(await s.flush())) {
+              editor.current?.editor()?.setEditable(true);
+              return;
+            }
             const head = await env.repo.loadChapter(meta.id, chapterId);
             const r = await env.repo.restoreRevision(meta.id, chapterId, revId, head.head.etag);
             await w.loadChapter(chapterId);

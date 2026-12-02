@@ -1,7 +1,7 @@
 import { LlmError, type LlmAdapter, type LlmRequest, type LlmResult } from "../ai/llm";
 import { StorageError, type PutCondition, type StorageAdapter, type Stored } from "../storage/adapter";
 import { textHash } from "../domain/text";
-import { annaErrorCode, type AnnaRuntime } from "./runtime";
+import { annaErrorCode, type AnnaLlmStreamFrame, type AnnaRuntime } from "./runtime";
 
 /**
  * Anna Host LLM. Requests are billed to the signed-in Anna user's quota by the host; this adapter has no
@@ -27,9 +27,24 @@ export class AnnaLlmAdapter implements LlmAdapter {
         maxTokens: req.maxOutputTokens,
         temperature: req.temperature,
       });
-      for await (const frame of stream) {
-        // The Host API has no documented cancel for llm.stream: we stop reading and discard the result.
-        if (req.signal?.aborted) throw new LlmError("cancelled", "cancelled");
+      // The Host API has no documented cancel for llm.stream: stop reading (even if no frame arrives) and
+      // discard the result.
+      const it = stream[Symbol.asyncIterator]();
+      const aborted = new Promise<never>((_, reject) => {
+        if (req.signal?.aborted) reject(new LlmError("cancelled", "cancelled"));
+        req.signal?.addEventListener("abort", () => reject(new LlmError("cancelled", "cancelled")), { once: true });
+      });
+      aborted.catch(() => undefined);
+      for (;;) {
+        let step: IteratorResult<AnnaLlmStreamFrame>;
+        try {
+          step = await Promise.race([it.next(), aborted]);
+        } catch (e) {
+          void it.return?.();
+          throw e;
+        }
+        if (step.done) break;
+        const frame = step.value;
         if (frame.event === "model_token" && frame.text) {
           text += frame.text;
           req.onToken?.(text);
@@ -51,6 +66,7 @@ export class AnnaLlmAdapter implements LlmAdapter {
       throw new LlmError(code, (e as Error)?.message ?? "Anna request failed");
     }
     if (!completed && !text) throw new LlmError("unavailable", "Anna returned no answer");
+    if (!completed) throw new LlmError("network", "Anna's answer ended before it was complete");
     return { text, model, stopReason, usage };
   }
 }

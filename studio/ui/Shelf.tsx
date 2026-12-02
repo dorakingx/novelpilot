@@ -265,7 +265,9 @@ function NewWorkDialog({ open, onClose, onCreate }: { open: boolean; onClose(): 
   const [title, setTitle] = useState("");
   const [language, setLanguage] = useState<WorkLanguage>(lang);
   const [logline, setLogline] = useState("");
+  const composing = useRef(false);
   const submit = () => {
+    if (composing.current) return; // IME confirmation Enter must not create the work
     onCreate(createProjectMeta({ title: title.trim() || (language === "ja" ? "無題の作品" : "Untitled work"), language, logline: logline.trim() }));
     onClose();
   };
@@ -294,7 +296,8 @@ function NewWorkDialog({ open, onClose, onCreate }: { open: boolean; onClose(): 
       >
         <label className="np-field">
           <span>{t.workTitle}</span>
-          <input className="np-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={language === "ja" ? "無題の作品" : "Untitled work"} data-autofocus maxLength={200} />
+          <input className="np-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={language === "ja" ? "無題の作品" : "Untitled work"} data-autofocus maxLength={200}
+            onCompositionStart={() => (composing.current = true)} onCompositionEnd={() => setTimeout(() => (composing.current = false), 0)} />
         </label>
         <fieldset className="np-field" style={{ border: 0, padding: 0, margin: 0 }}>
           <span>{t.workLanguage}</span>

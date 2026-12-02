@@ -139,7 +139,9 @@ function ReviewSummary({ run, headRevisionId, onOpen }: { run: ReviewRun; headRe
         ? t.reviewFailed
         : run.status === "no-findings"
           ? t.reviewNoFindings
-          : `${t.review}: ${open}/${run.findings.length}`;
+          : run.status === "partial"
+            ? t.reviewPartial
+            : `${t.review}: ${open}/${run.findings.length}`;
   const tone = run.status === "failed" || run.status === "unknown" ? "bad" : run.status === "no-findings" ? "ok" : run.status === "running" ? "info" : "warn";
   return (
     <div className="np-proposal">
@@ -153,7 +155,7 @@ function ReviewSummary({ run, headRevisionId, onOpen }: { run: ReviewRun; headRe
         </div>
       )}
       {run.error && <p style={{ fontSize: 13 }}>{t.errors[run.error.code] ?? run.error.message}</p>}
-      {(run.status === "findings" || run.status === "no-findings") && (
+      {(run.status === "findings" || run.status === "no-findings" || run.status === "partial") && (
         <button className="np-btn small" onClick={onOpen}>
           {t.review} →
         </button>

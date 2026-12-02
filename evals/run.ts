@@ -31,7 +31,7 @@ class ServerAdapter implements LlmAdapter {
 const args = process.argv.slice(2);
 const k = Number(args[args.indexOf("--k") + 1]) || 1;
 const only = args.includes("--only") ? args[args.indexOf("--only") + 1].split(",") : null;
-const file = JSON.parse(readFileSync(new URL("./cases.json", import.meta.url), "utf8"));
+const file = JSON.parse(readFileSync(`${__dirname}/cases.json`, "utf8"));
 const cases: Case[] = file.cases.filter((c: Case) => !only || only.includes(c.id));
 const adapter = new ServerAdapter();
 const entries = (c: Case): BibleEntry[] =>
@@ -59,6 +59,7 @@ async function runOnce(c: Case): Promise<{ outcome: Outcome; ms: number; model?:
   }
 }
 
+async function main() {
 const results = [];
 for (const c of cases) {
   const runs = [];
@@ -80,5 +81,7 @@ const summary = {
   usage,
 };
 console.log(JSON.stringify(summary));
-mkdirSync(new URL("./results/", import.meta.url), { recursive: true });
-writeFileSync(new URL(`./results/${summary.when.replace(/[:.]/g, "-")}.json`, import.meta.url), JSON.stringify({ summary, results }, null, 2));
+mkdirSync(`${__dirname}/results/`, { recursive: true });
+writeFileSync(`${__dirname}/results/${summary.when.replace(/[:.]/g, "-")}.json`, JSON.stringify({ summary, results }, null, 2));
+}
+void main();

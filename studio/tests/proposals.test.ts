@@ -40,3 +40,12 @@ test("A09: after a reload, requests that were in flight become 'unknown' (not fa
   assert.equal(out.proposals[1].job.status, "succeeded");
   assert.equal(markInterrupted(s, new Set(["a"])), s, "still in flight in this tab: untouched");
 });
+
+test("reviewer repro: a duplicated sentence is never rewritten at the other copy", () => {
+  const text = "He nodded.\nShe left.\nHe nodded.";
+  const from = text.lastIndexOf("He nodded.");
+  const target = makeTarget({ ...base, text, from, to: from + 10, kind: "revise" });
+  assert.equal(target.sourceUnique, false);
+  const edited = "He nodded.\nShe left.\nHe smiled.";
+  assert.equal(locateTarget({ kind: "revise", target }, edited), null, "conflict instead of hitting the first copy");
+});

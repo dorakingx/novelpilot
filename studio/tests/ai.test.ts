@@ -141,6 +141,8 @@ test("Anna adapter: accumulates streamed tokens, maps quota and auth errors", as
     storage: {},
   } as unknown as AnnaRuntime;
   await assert.rejects(new AnnaLlmAdapter(quotaFrame).complete({ system: "s", prompt: "p", maxOutputTokens: 10, format: "text" }), (e: unknown) => (e as LlmError).code === "quota");
+  const halfway = { llm: { stream: async function* () { yield { event: "model_token", text: "途中まで" }; } }, storage: {} } as unknown as AnnaRuntime;
+  await assert.rejects(new AnnaLlmAdapter(halfway).complete({ system: "s", prompt: "p", maxOutputTokens: 10, format: "text" }), (e: unknown) => (e as LlmError).code === "network", "stream without completion is not a success");
   const silent = { llm: { stream: async function* () {} }, storage: {} } as unknown as AnnaRuntime;
   await assert.rejects(new AnnaLlmAdapter(silent).complete({ system: "s", prompt: "p", maxOutputTokens: 10, format: "text" }), (e: unknown) => (e as LlmError).code === "unavailable");
 });
@@ -183,4 +185,22 @@ test("AnnaStorage: APS etags + if_match, and the legacy dev backend without etag
     assert.equal((await s.get<{ a: number }>("k"))!.etag, e2);
     assert.equal(await s.get("missing"), null);
   }
+});
+
+test("web route guard: same-origin only, studio system prompts only, rate-limited", async () => {
+  const { sameOrigin, allow } = await import("../server/guard");
+  const { validateBody } = await import("../server/providers");
+  const { systemPrompt } = await import("../ai/prompts");
+  const req = (h: Record<string, string>) => new Request("https://novelpilot.example/api/studio/complete", { method: "POST", headers: h });
+  assert.equal(sameOrigin(req({ "sec-fetch-site": "same-origin" })), true);
+  assert.equal(sameOrigin(req({ "sec-fetch-site": "cross-site" })), false);
+  assert.equal(sameOrigin(req({ origin: "https://evil.example", host: "novelpilot.example" })), false);
+  assert.equal(sameOrigin(req({})), false);
+  assert.ok("ok" in (validateBody({ system: "You are a general assistant", prompt: "x" }) as object), "foreign system prompt refused");
+  const okBody = validateBody({ system: systemPrompt("ja"), prompt: "x", maxOutputTokens: 999999, provider: "openrouter" }) as { maxOutputTokens: number; provider: string };
+  assert.equal(okBody.maxOutputTokens, 4096);
+  assert.equal(okBody.provider, "auto");
+  let allowed = 0;
+  for (let i = 0; i < 60; i++) if (allow("client-x", 1000)) allowed++;
+  assert.equal(allowed, 40);
 });

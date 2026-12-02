@@ -1,9 +1,16 @@
+import { allow, clientKey, sameOrigin } from "@/studio/server/guard";
 import { completeOnServer, validateBody } from "@/studio/server/providers";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
+  if (!sameOrigin(request)) {
+    return Response.json({ ok: false, error: { code: "auth", message: "forbidden", retryable: false } }, { status: 403 });
+  }
+  if (!allow(clientKey(request))) {
+    return Response.json({ ok: false, error: { code: "rate-limit", message: "Too many requests. Try again in a few minutes.", retryable: true } }, { status: 429 });
+  }
   let raw: unknown;
   try {
     raw = await request.json();

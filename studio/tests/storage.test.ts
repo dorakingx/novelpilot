@@ -117,3 +117,37 @@ test("IndexedDB adapter: CAS inside one transaction, conflict on stale etag", as
   assert.deepEqual(await storage.getBlob("b"), { x: "本文" });
   assert.deepEqual(await storage.list("k"), ["k"]);
 });
+
+test("reviewer repro: an ambiguous head-write error (committed, then timed out) never deletes the current body", async () => {
+  const { repo, meta, storage } = await setup();
+  const [c1] = meta.chapterOrder;
+  const h = await repo.loadChapter(meta.id, c1);
+  const origPut = storage.put.bind(storage);
+  storage.put = async (k, v, c) => {
+    const etag = await origPut(k, v, c);
+    if (k === keys.head(meta.id, c1)) throw new StorageError("network", "timed out after commit");
+    return etag;
+  };
+  const r = await repo.saveChapter(meta.id, c1, plainTextToDoc("survives"), { headEtag: h.head.etag });
+  storage.put = origPut;
+  const again = await repo.loadChapter(meta.id, c1);
+  assert.equal(docToPlainText(again.revision!.doc), "survives");
+  assert.equal(r.head.headRevisionId, again.head.value.headRevisionId);
+});
+
+test("reviewer repro: chapters removed from the order survive export → import", async () => {
+  const { exportProjectFile, importProjectJson } = await import("../domain/transfer");
+  const { removeChapterFromOrder } = await import("../domain/project");
+  const { repo, meta } = await setup();
+  const [, c2] = meta.chapterOrder;
+  const h = await repo.loadChapter(meta.id, c2);
+  await repo.saveChapter(meta.id, c2, plainTextToDoc("removed but kept"), { headEtag: h.head.etag });
+  const m2 = removeChapterFromOrder((await repo.loadMeta(meta.id))!.value, c2);
+  const bodies = await repo.loadAllBodies(m2);
+  const back = importProjectJson(exportProjectFile(m2, (await repo.loadBible(meta.id)).value, bodies));
+  assert.equal(back.meta.chapterOrder.length, 1);
+  assert.equal(Object.keys(back.meta.chapters).length, 2);
+  const removedId = Object.keys(back.meta.chapters).find((id) => !back.meta.chapterOrder.includes(id))!;
+  assert.equal(docToPlainText(back.bodies[removedId]), "removed but kept");
+  void h;
+});

@@ -204,8 +204,9 @@ export function sanitizeDoc(input: unknown): ManuscriptDoc {
   return { type: "doc", content: blocks.length ? blocks : [{ type: "paragraph" }] };
 }
 
+/** Same rule as the editor's text index: a horizontal rule contributes no characters or words. */
 export function docStats(doc: ManuscriptDoc): TextStats {
-  return computeStats(docToPlainText(doc));
+  return computeStats(doc.content.map((b) => (b.type === "horizontalRule" ? "" : inlineText(b.content))).join("\n"));
 }
 
 /** Normalise for "does this quote exist in the text" checks: unify whitespace and common quote marks. */

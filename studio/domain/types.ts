@@ -190,6 +190,8 @@ export interface AiTarget {
   /** Exact text of the range when sent ("continue": up to 80 characters before the insert point), and its hash. */
   sourceText: string;
   sourceHash: string;
+  /** The source text occurred exactly once when the proposal was made (allows relocating it later). */
+  sourceUnique?: boolean;
 }
 
 export type ProposalState = "pending" | "accepted" | "partially-accepted" | "dismissed" | "conflict";
@@ -223,7 +225,7 @@ export interface ReviewFinding {
   state: FindingState;
 }
 
-export type ReviewStatus = "running" | "failed" | "no-findings" | "findings" | "cancelled" | "unknown";
+export type ReviewStatus = "running" | "failed" | "no-findings" | "findings" | "partial" | "cancelled" | "unknown";
 
 export interface ReviewRun {
   id: Id;
@@ -236,6 +238,8 @@ export interface ReviewRun {
   findings: ReviewFinding[];
   /** Findings dropped because their quote is not in the chapter text. */
   droppedUnverifiable: number;
+  /** Characters actually sent for review vs. chapter length; a partial review is never "no findings". */
+  coverage?: { reviewed: number; total: number };
   error?: AiErrorInfo;
   adapter: string;
   model?: string;

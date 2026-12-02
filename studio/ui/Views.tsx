@@ -436,6 +436,8 @@ export function ReviewView({
                 ? <span className="np-chip info">{t.reviewRunning}</span>
                 : run.status === "no-findings"
                   ? <span className="np-chip ok"><Check /> {t.reviewNoFindings}</span>
+                  : run.status === "partial"
+                    ? <span className="np-chip warn">{t.reviewPartial}</span>
                   : run.status === "findings"
                     ? <span className="np-chip warn">{run.findings.filter((f) => f.state === "open").length}/{run.findings.length}</span>
                     : <span className="np-chip bad">{t.reviewFailed}</span>;
@@ -468,6 +470,7 @@ export function ReviewView({
                 )}
                 {run?.error && <p>{t.errors[run.error.code] ?? run.error.message}</p>}
                 {run && run.droppedUnverifiable > 0 && <p style={{ fontSize: 12.5 }}>{t.reviewDropped(run.droppedUnverifiable)}</p>}
+                {run?.coverage && run.coverage.reviewed < run.coverage.total && <p style={{ fontSize: 12.5 }}>{t.reviewCoverage(run.coverage.reviewed, run.coverage.total)}</p>}
                 {run?.findings.map((f) => (
                   <div key={f.id} className="np-entry np-finding" style={{ background: "var(--np-bg)" }}>
                     <h3 style={{ fontSize: 14 }}>

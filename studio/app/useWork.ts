@@ -57,7 +57,11 @@ export function useWork(repo: StudioRepository, projectId: Id, channelName: stri
 
   const makeSaver = useCallback(
     (chapterId: Id, head: Awaited<ReturnType<StudioRepository["loadChapter"]>>["head"], doc: ManuscriptDoc) => {
-      saver.current?.dispose();
+      const prev = saver.current;
+      // Typing that arrived while the next body was loading belongs to the previous saver's chapter:
+      // save it before letting that saver go.
+      if (prev?.dirty) void prev.flush().finally(() => prev.dispose());
+      else prev?.dispose();
       const s = new ChapterSaver(repo, projectId, chapterId, head, doc, {
         onState: (st) => setSaverState(st),
         onSaved: (r) => {
@@ -75,8 +79,9 @@ export function useWork(repo: StudioRepository, projectId: Id, channelName: stri
   );
 
   const loadChapter = useCallback(
-    async (chapterId: Id) => {
+    async (chapterId: Id, opts: { onlyIfClean?: boolean } = {}) => {
       const loaded = await repo.loadChapter(projectId, chapterId);
+      if (opts.onlyIfClean && saver.current && !saver.current.canAdoptExternal()) return; // author typed meanwhile
       const doc = loaded.revision?.doc ?? { type: "doc" as const, content: [{ type: "paragraph" as const }] };
       makeSaver(chapterId, loaded.head, doc);
       setChapter({ id: chapterId, key: `${chapterId}:${loaded.head.value.headRevisionId ?? "empty"}:${Date.now()}`, initial: doc });
@@ -119,7 +124,7 @@ export function useWork(repo: StudioRepository, projectId: Id, channelName: stri
       const msg = ev.data;
       if (!msg || msg.from === TAB_ID || msg.projectId !== projectId) return;
       if (msg.type === "saved" && saver.current?.chapterId === msg.chapterId && msg.revisionId !== saver.current.state.headRevisionId) {
-        if (saver.current.canAdoptExternal()) await loadChapter(msg.chapterId);
+        if (saver.current.canAdoptExternal()) await loadChapter(msg.chapterId, { onlyIfClean: true });
         // otherwise our next save will surface a conflict
       }
       if (msg.type === "meta") {
