@@ -25,8 +25,8 @@ Compared at 16/32/48/96 px on light and dark, and next to the Anna samples
 | Folded-page N | an abstract letter | replaced |
 
 Refinement: a more vivid gradient (`#4F8FC0 → #244A6E`, the app's blue family), a larger copper nib
-(`#F0A46E`) leaning 14°, and text lines on the page. An indigo variant (round 2, A3) pops more next to Anna
-icons but leaves the brand palette; it stays as an option. No AI "sparkle": it is a cliché, and the spec
+(`#F0A46E`) leaning 14°, and text lines on the page. An indigo variant (round 2, A3) was considered; the owner
+chose the blue version on 2026-12-02 ("青で確定"). No AI "sparkle": it is a cliché, and the spec
 warns against piling symbols on.
 
 ## Files
