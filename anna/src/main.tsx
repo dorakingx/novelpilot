@@ -8,6 +8,13 @@ import type { StudioEnv } from "../../studio/ui/context";
 import { StudioApp } from "../../studio/ui/StudioApp";
 import { annaBackgroundJobs } from "./jobs";
 
+/**
+ * Whole-work background review (bundled Executa via tools.invokeAsync) is off on Anna for now:
+ * Anna does not auto-install optional Executas, and making it required would block the window while the
+ * Cloud Agent wakes (decision D4, 2026-12-03). Per-chapter review works through the host LLM.
+ */
+const ANNA_BACKGROUND_REVIEW = false;
+
 // Host-served SDK. Kept external by the bundler; never fetched from anywhere else.
 const SDK_URL = "/static/anna-apps/_sdk/latest/index.js";
 
@@ -48,7 +55,7 @@ function App() {
           hostTheme: anna.theme,
           hostLocale: anna.locale,
           channelName: null,
-          background: annaBackgroundJobs(anna),
+          background: ANNA_BACKGROUND_REVIEW ? annaBackgroundJobs(anna) : undefined,
         });
         anna.onThemeChange?.(({ theme }) => setEnv((e) => (e ? { ...e, hostTheme: theme } : e)));
       })

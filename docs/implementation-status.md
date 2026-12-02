@@ -60,6 +60,7 @@ real-user validation.
 | Private working draft + version 0.1.0 (not released, not submitted) | pass — `anna-app apps push` / `apps cut 0.1.0`; Executa 1.0.1 archives on Anna's CDN; listing logo uploaded |
 | Installed in the owner's Anna (production host) | pass — app opens from the dashboard, sample saved "Saved to Anna", reopened after reload with the work intact |
 | Background job (bundled Executa) | **fail** — `tool_failed`: the Executa is *optional*, and Anna does not auto-install optional Executas; the owner's Cloud Agent (v1.1.0-beta.58) lists "NovelPilot Engine — Not Installed" with no install control. Options: make it required (auto-install, but the window waits while the Agent wakes) or keep the feature off on Anna for now |
+| Decision D4 (2026-12-03) | Background review hidden on Anna for now (`ANNA_BACKGROUND_REVIEW = false` in `anna/src/main.tsx`); private 0.1.1 cut and installed; per-chapter review verified on the installed app (2 findings) |
 
 Found with the real model and fixed: word-level diffs were too fragmented to review (now merged into readable hunks), and `*italic*` markers were inserted literally (now real formatting). The single real review finding was a false positive (claimed a rule the bible doesn't state) — input for the AI evaluation set.
 
