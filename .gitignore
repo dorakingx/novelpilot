@@ -43,3 +43,8 @@ next-env.d.ts
 
 # App Studio local state (kept out of the public repo)
 /appstudio/
+
+# Anna build outputs (reproducible with npm run build:anna)
+/anna/bundle/
+/anna/executas/novel-engine/dist/
+/anna/node_modules/

@@ -24,8 +24,9 @@ import { generateContinuation, generateReview, generateRevision } from "../ai/jo
 import { errorInfo } from "../ai/llm";
 import { finishJob, locateTarget, makeTarget, patchProposal, recordProposal, recordReview } from "../app/proposals";
 import { useWork } from "../app/useWork";
+import { useBackgroundReview } from "../app/useBackgroundReview";
 import { addChapter } from "../domain/project";
-import { docToPlainText, newId } from "../domain/text";
+import { countCharacters, countWords, docToPlainText, newId } from "../domain/text";
 import type { AiProposal, BibleEntry, Id, ReviewRun } from "../domain/types";
 import { AiPanel, composeForAccept } from "./AiPanel";
 import { loadResume, saveResume, useStudio } from "./context";
@@ -42,6 +43,8 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
   const [inFlightIds, setInFlightIds] = useState<ReadonlySet<Id>>(new Set());
   const w = useWork(env.repo, projectId, env.channelName === undefined ? "novelpilot-studio" : env.channelName, inFlightIds);
   const editor = useRef<EditorApi>(null);
+  const setAiState = w.setAi;
+  const bgReview = useBackgroundReview(env.repo, projectId, env.background, useCallback((s) => setAiState(s), [setAiState]));
   const [tab, setTab] = useState<Tab>("manuscript");
   const wide = () => typeof window === "undefined" || window.innerWidth >= 1080;
   const [left, setLeft] = useState(wide);
@@ -89,14 +92,9 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
   const updateCounts = useCallback(() => {
     if (countTimer.current) clearTimeout(countTimer.current);
     countTimer.current = setTimeout(() => {
+      // counting runs after the author pauses, never on every keystroke
       const text = editor.current?.getText() ?? "";
-      const s = { characters: 0, words: 0 };
-      // lazy import of counters keeps typing cheap; counting runs after the user pauses
-      import("../domain/text").then(({ countCharacters, countWords }) => {
-        s.characters = countCharacters(text);
-        s.words = countWords(text);
-        setCounts(s);
-      });
+      setCounts({ characters: countCharacters(text), words: countWords(text) });
     }, 400);
   }, []);
 
@@ -782,6 +780,7 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
             w.setAi(upd.value);
           }}
           onClearCheck={(cid) => void w.mutateBible((b) => ({ ...b, needsCheck: b.needsCheck.filter((x) => x !== cid) }))}
+          background={bgReview}
         />
       ) : (
         <ReaderView meta={meta} onEdit={(id) => { setTab("manuscript"); void switchChapter(id); }} startChapterId={chapterId} />

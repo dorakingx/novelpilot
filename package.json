@@ -8,7 +8,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test lib/format-manuscript.test.ts studio/tests/*.test.ts"
+    "test": "tsx --test lib/format-manuscript.test.ts studio/tests/*.test.ts",
+    "build:anna": "vite build --config anna/vite.config.mts && vite build --config anna/executas/novel-engine/vite.config.mts && node scripts/check-anna-bundle.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:anna": "npm run build:anna && node --test anna/executas/novel-engine/test/engine.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",

@@ -1,0 +1,14 @@
+{
+  "slug": "novelpilot",
+  "name": "NovelPilot",
+  "version": "0.1.0",
+  "tagline": "A quiet writing studio for long fiction. AI suggests; you decide.",
+  "description": "NovelPilot is a writing studio for novelists who write in Japanese or English.\n\n- Bookshelf of works, chapter editor with history and search\n- Structure, story bible (fixed facts the AI must respect) and review\n- AI suggestions are proposals tied to the exact chapter and version they came from: review every change, accept all or part, undo in one step\n- Saves to your Anna storage with conflict detection; export TXT, Markdown, project JSON and print HTML\n\nAI requests use your Anna AI allowance through Anna's host LLM only.",
+  "category": "creative",
+  "logo_url": "",
+  "homepage_url": "https://github.com/dorakingx/novelpilot",
+  "support_url": "https://github.com/dorakingx/novelpilot/issues",
+  "bundled_executas": {
+    "novel-engine": { "path": "./executas/novel-engine" }
+  }
+}

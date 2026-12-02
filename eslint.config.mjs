@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "anna/bundle/**",
+    "anna/node_modules/**",
+    "anna/public/**",
+    "anna/executas/*/dist/**",
   ]),
 ]);
 

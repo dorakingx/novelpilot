@@ -9,8 +9,10 @@ export interface AnnaRpcError extends Error {
 }
 
 export interface AnnaLlmStreamFrame {
-  event: "model_token" | "reasoning_token" | "complete";
+  event: "model_token" | "reasoning_token" | "complete" | "error";
   text?: string;
+  message?: string;
+  code?: string;
   content?: { type: "text"; text: string };
   model?: string;
   stopReason?: "endTurn" | "maxTokens" | "contentFilter" | "toolUse";

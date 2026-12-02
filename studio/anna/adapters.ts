@@ -1,5 +1,6 @@
 import { LlmError, type LlmAdapter, type LlmRequest, type LlmResult } from "../ai/llm";
 import { StorageError, type PutCondition, type StorageAdapter, type Stored } from "../storage/adapter";
+import { textHash } from "../domain/text";
 import { annaErrorCode, type AnnaRuntime } from "./runtime";
 
 /**
@@ -18,6 +19,7 @@ export class AnnaLlmAdapter implements LlmAdapter {
     let model: string | undefined;
     let stopReason: LlmResult["stopReason"] = "other";
     let usage: LlmResult["usage"];
+    let completed = false;
     try {
       const stream = this.anna.llm.stream({
         systemPrompt: req.system,
@@ -31,7 +33,11 @@ export class AnnaLlmAdapter implements LlmAdapter {
         if (frame.event === "model_token" && frame.text) {
           text += frame.text;
           req.onToken?.(text);
+        } else if (frame.event === "error") {
+          const code = annaErrorCode({ code: frame.code ?? frame.message, message: frame.message });
+          throw new LlmError(code === "unknown" ? "unavailable" : code, frame.message ?? "Anna stream error");
         } else if (frame.event === "complete") {
+          completed = true;
           if (!text && frame.content?.text) text = frame.content.text;
           model = frame.model;
           stopReason =
@@ -44,6 +50,7 @@ export class AnnaLlmAdapter implements LlmAdapter {
       const code = annaErrorCode(e);
       throw new LlmError(code, (e as Error)?.message ?? "Anna request failed");
     }
+    if (!completed && !text) throw new LlmError("unavailable", "Anna returned no answer");
     return { text, model, stopReason, usage };
   }
 }
@@ -70,14 +77,26 @@ export class AnnaStorage implements StorageAdapter {
   readonly kind = "anna-aps" as const;
   readonly location = "Anna";
   private blobMode: "files" | "kv" | null = null;
+  /**
+   * APS returns real etags and enforces `if_match`. The legacy `anna-app dev` backend (runtime_state) has no
+   * etags: there we derive one from the content and compare before writing. That emulation is not atomic and
+   * exists only so the development harness behaves the same; production always uses APS etags.
+   */
+  private nativeEtags: boolean | null = null;
 
   constructor(private readonly anna: AnnaRuntime) {}
 
+  private async raw(key: string): Promise<{ exists: boolean; value: unknown; etag: string | null }> {
+    const r = await this.anna.storage.get({ key, scope: "app" });
+    const exists = typeof r.exists === "boolean" ? r.exists : r.value !== null && r.value !== undefined;
+    if (!exists) return { exists: false, value: null, etag: null };
+    return { exists: true, value: r.value, etag: r.etag ?? `local:${textHash(JSON.stringify(r.value))}` };
+  }
+
   async get<T>(key: string): Promise<Stored<T> | null> {
     try {
-      const r = await this.anna.storage.get({ key, scope: "app" });
-      if (!r.exists) return null;
-      return { value: r.value as T, etag: r.etag ?? "" };
+      const r = await this.raw(key);
+      return r.exists ? { value: r.value as T, etag: r.etag! } : null;
     } catch (e) {
       throw storageCode(e);
     }
@@ -85,18 +104,21 @@ export class AnnaStorage implements StorageAdapter {
 
   async put<T>(key: string, value: T, cond: PutCondition): Promise<string> {
     try {
-      if (cond.ifMatch === null) {
-        const existing = await this.anna.storage.get({ key, scope: "app" });
-        if (existing.exists) throw new StorageError("conflict", `${key} already exists`);
+      if (cond.ifMatch === null || (typeof cond.ifMatch === "string" && this.nativeEtags !== true)) {
+        const existing = await this.raw(key);
+        if (cond.ifMatch === null && existing.exists) throw new StorageError("conflict", `${key} already exists`);
+        if (typeof cond.ifMatch === "string" && this.nativeEtags === false && existing.etag !== cond.ifMatch)
+          throw new StorageError("conflict", `${key} changed since it was read`);
       }
-      const r = await this.anna.storage.set({
-        key,
-        value,
-        scope: "app",
-        ...(typeof cond.ifMatch === "string" && cond.ifMatch ? { if_match: cond.ifMatch } : {}),
-      });
-      if (!r.etag && r.ok !== true) throw new StorageError("unknown", "storage did not acknowledge the write");
-      return r.etag ?? `ok-${Date.now()}`;
+      const useIfMatch = typeof cond.ifMatch === "string" && cond.ifMatch && !cond.ifMatch.startsWith("local:");
+      const r = await this.anna.storage.set({ key, value, scope: "app", ...(useIfMatch ? { if_match: cond.ifMatch as string } : {}) });
+      if (r.etag) {
+        this.nativeEtags = true;
+        return r.etag;
+      }
+      if (r.ok !== true && !("generation" in (r as object))) throw new StorageError("unknown", "storage did not acknowledge the write");
+      this.nativeEtags = false;
+      return `local:${textHash(JSON.stringify(value))}`;
     } catch (e) {
       if (e instanceof StorageError) throw e;
       throw storageCode(e);

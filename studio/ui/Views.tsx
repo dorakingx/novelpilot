@@ -18,7 +18,7 @@ import type {
   StoryBibleDoc,
   ThreadBeat,
 } from "../domain/types";
-import { useStudio } from "./context";
+import { useStudio, type BackgroundJobState } from "./context";
 import { formatCount, formatDate } from "./i18n";
 import { Dialog } from "./parts";
 
@@ -368,6 +368,7 @@ export function ReviewView({
   onJump,
   onSetState,
   onClearCheck,
+  background,
 }: {
   meta: ProjectMeta;
   bible: StoryBibleDoc;
@@ -379,14 +380,52 @@ export function ReviewView({
   onJump(chapterId: Id, quote: string): void;
   onSetState(runId: Id, findingId: Id, state: FindingState): void;
   onClearCheck(chapterId: Id): void;
+  background?: {
+    available: boolean;
+    job: BackgroundJobState | null;
+    cancelRequested: boolean;
+    start(chapterIds: Id[]): Promise<void>;
+    cancel(): Promise<void>;
+  };
 }) {
   const { t, lang } = useStudio();
+  const bg = background;
+  const active = bg?.job && (bg.job.state === "queued" || bg.job.state === "running");
   return (
     <div className="np-view">
       <div className="np-view-inner">
         <header>
           <h1>{t.review}</h1>
+          {bg?.available && (
+            <button className="np-btn" disabled={Boolean(active)} onClick={() => void bg.start(meta.chapterOrder)}>
+              <ScanSearch /> {t.reviewAllBg}
+            </button>
+          )}
         </header>
+        {bg?.available && <p style={{ fontSize: 13, color: "var(--np-ink-2)" }}>{t.reviewAllNote}</p>}
+        {bg?.job && (
+          <div className={`np-banner ${bg.job.state === "failed" ? "bad" : bg.job.state === "succeeded" ? "info" : "warn"}`} role="status">
+            <div className="np-banner-body">
+              <strong>
+                {bg.cancelRequested && active
+                  ? t.aiCancelRequested
+                  : { queued: t.bgQueued, running: t.bgRunning, succeeded: t.bgDone, failed: t.bgFailed, cancelled: t.bgCancelled, unknown: t.bgUnknown }[bg.job.state]}
+              </strong>
+              {bg.job.result?.total ? <span>{t.bgProgress(bg.job.result.done ?? 0, bg.job.result.total)}</span> : null}
+              {(bg.job.result?.error?.code || bg.job.error) && (
+                <details>
+                  <summary style={{ cursor: "pointer", fontSize: 13 }}>Details</summary>
+                  <code style={{ fontSize: 12, overflowWrap: "anywhere" }}>{bg.job.result?.error?.code ?? bg.job.error}</code>
+                </details>
+              )}
+            </div>
+            {active && (
+              <button className="np-btn small" onClick={() => void bg.cancel()} disabled={bg.cancelRequested}>
+                <X /> {t.aiCancel}
+              </button>
+            )}
+          </div>
+        )}
         <ol className="np-list">
           {meta.chapterOrder.map((cid, i) => {
             const run = reviews.find((r) => r.chapterId === cid);

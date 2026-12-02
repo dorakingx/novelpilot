@@ -6,6 +6,22 @@ import type { ResumePoint, StudioPrefs, UiLanguage } from "../domain/types";
 import type { StudioRepository } from "../storage/repository";
 import { STRINGS, type Strings } from "./i18n";
 
+export interface BackgroundJobState {
+  jobId: string;
+  runId?: string;
+  state: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "unknown";
+  result?: { status?: string; done?: number; total?: number; calls?: number; error?: { code: string } };
+  error?: string;
+}
+
+/** Host-managed long jobs (Anna: bundled Executa via tools.invokeAsync). Absent on the web target. */
+export interface BackgroundJobs {
+  startWorkReview(projectId: string, runId: string, chapterIds: string[]): Promise<string>;
+  get(jobId: string): Promise<BackgroundJobState>;
+  cancel(jobId: string): Promise<void>;
+  listActive(projectId: string): Promise<BackgroundJobState[]>;
+}
+
 export interface StudioEnv {
   platform: "web" | "anna";
   repo: StudioRepository;
@@ -19,6 +35,7 @@ export interface StudioEnv {
   hostLocale?: string;
   /** Name used in cross-tab notifications; null disables them. */
   channelName?: string | null;
+  background?: BackgroundJobs;
 }
 
 export const DEFAULT_PREFS: StudioPrefs = {

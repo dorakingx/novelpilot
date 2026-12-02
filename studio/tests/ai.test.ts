@@ -131,4 +131,56 @@ test("Anna adapter: accumulates streamed tokens, maps quota and auth errors", as
   assert.equal(r.stopReason, "end");
   await assert.rejects(new AnnaLlmAdapter(fake("quota")).complete({ system: "s", prompt: "p", maxOutputTokens: 100, format: "text" }), (e: unknown) => (e as LlmError).code === "quota");
   await assert.rejects(new AnnaLlmAdapter(fake("auth")).complete({ system: "s", prompt: "p", maxOutputTokens: 100, format: "text" }), (e: unknown) => (e as LlmError).code === "auth");
+  const errFrame = {
+    llm: { stream: async function* () { yield { event: "error", code: "llm_disabled", message: "LLM disabled" }; } },
+    storage: {},
+  } as unknown as AnnaRuntime;
+  await assert.rejects(new AnnaLlmAdapter(errFrame).complete({ system: "s", prompt: "p", maxOutputTokens: 10, format: "text" }), (e: unknown) => (e as LlmError).code === "unavailable");
+  const quotaFrame = {
+    llm: { stream: async function* () { yield { event: "error", code: "APP_QUOTA_EXCEEDED", message: "quota" }; } },
+    storage: {},
+  } as unknown as AnnaRuntime;
+  await assert.rejects(new AnnaLlmAdapter(quotaFrame).complete({ system: "s", prompt: "p", maxOutputTokens: 10, format: "text" }), (e: unknown) => (e as LlmError).code === "quota");
+  const silent = { llm: { stream: async function* () {} }, storage: {} } as unknown as AnnaRuntime;
+  await assert.rejects(new AnnaLlmAdapter(silent).complete({ system: "s", prompt: "p", maxOutputTokens: 10, format: "text" }), (e: unknown) => (e as LlmError).code === "unavailable");
+});
+
+test("AnnaStorage: APS etags + if_match, and the legacy dev backend without etags", async () => {
+  const { AnnaStorage } = await import("../anna/adapters");
+  const { StorageError } = await import("../storage/adapter");
+  const mk = (legacy: boolean) => {
+    const rows = new Map<string, { value: unknown; etag: string }>();
+    let n = 0;
+    return {
+      storage: {
+        get: async ({ key }: { key: string }) => {
+          const r = rows.get(key);
+          if (legacy) return r ? { value: structuredClone(r.value) } : { value: null };
+          return r ? { value: structuredClone(r.value), etag: r.etag, exists: true } : { value: null, exists: false };
+        },
+        set: async ({ key, value, if_match }: { key: string; value: unknown; if_match?: string }) => {
+          const cur = rows.get(key);
+          if (!legacy && if_match && cur?.etag !== if_match) throw Object.assign(new Error("pf"), { code: "precondition_failed" });
+          const etag = `e${++n}`;
+          rows.set(key, { value: structuredClone(value), etag });
+          return legacy ? { ok: true } : { etag, generation: n, size_bytes: 1 };
+        },
+        delete: async () => ({ ok: true }),
+        list: async ({ prefix }: { prefix?: string }) => ({ items: [...rows.keys()].filter((k) => k.startsWith(prefix ?? "")).map((key) => ({ key })), next_cursor: null }),
+      },
+      llm: {} as never,
+    } as unknown as AnnaRuntime;
+  };
+  for (const legacy of [false, true]) {
+    const s = new AnnaStorage(mk(legacy));
+    const e1 = await s.put("k", { a: 1 }, { ifMatch: null });
+    await assert.rejects(s.put("k", { a: 2 }, { ifMatch: null }), (e: unknown) => e instanceof StorageError && e.code === "conflict");
+    const got = await s.get<{ a: number }>("k");
+    assert.equal(got!.value.a, 1);
+    assert.equal(got!.etag, e1, `etag stable (${legacy ? "legacy" : "aps"})`);
+    const e2 = await s.put("k", { a: 2 }, { ifMatch: e1 });
+    await assert.rejects(s.put("k", { a: 3 }, { ifMatch: e1 }), (e: unknown) => e instanceof StorageError && e.code === "conflict");
+    assert.equal((await s.get<{ a: number }>("k"))!.etag, e2);
+    assert.equal(await s.get("missing"), null);
+  }
 });

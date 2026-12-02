@@ -1,0 +1,17 @@
+{
+  "tool_id": "tool-dev-novel-engine",
+  "slug": "novel-engine",
+  "name": "NovelPilot Engine",
+  "version": "1.0.0",
+  "executa_type": "tool",
+  "type": "node",
+  "enabled": true,
+  "description": "Runs NovelPilot's multi-chapter jobs (whole-work review) with Anna reverse sampling and the app's own storage. Never calls a model provider directly.",
+  "runtime": { "requires": { "node": ">=22 <23" }, "fallback": "fail" },
+  "distribution": {
+    "active": "local",
+    "profiles": {
+      "local": { "type": "local", "supports_protocol": true, "capabilities": ["ping", "review_work"] }
+    }
+  }
+}

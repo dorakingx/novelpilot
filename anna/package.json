@@ -1,0 +1,14 @@
+{
+  "name": "novelpilot-anna",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Anna distribution of NovelPilot (manifest, listing, bundled Executa). Build the bundle from the repo root with `npm run build:anna`.",
+  "scripts": {
+    "validate": "anna-app validate --strict",
+    "dev": "anna-app dev --no-llm",
+    "dev:real": "anna-app dev --storage aps"
+  },
+  "devDependencies": {
+    "@anna-ai/cli": "0.1.68"
+  }
+}

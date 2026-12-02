@@ -1,0 +1,80 @@
+# Implementation status — NovelPilot studio + Anna target
+
+Single status page for this work (the App Studio dashboard mirrors it). Branch `feat/anna-writing-studio`.
+Last updated 2026-12-02. Grades: **pass** (evidence below) · **partial** (part verified, rest named) ·
+**fail** · **not-run** · **n/a**. Automated checks passing is not a claim of full accessibility or
+real-user validation.
+
+## Where it stands
+
+| Phase | State | Notes |
+|---|---|---|
+| Brief & rules | done | `SPEC.md` (scope and A01–A15 from the owner's request) |
+| Design | done | `docs/architecture.md` (layers, storage keys, proposal rules, Anna decisions) |
+| Build | core done | web studio working end to end; Anna bundle + Executa built and validated locally |
+| Verify / QA | started | unit/protocol tests + browser checks below; independent review, a11y and performance passes not done |
+| Release prep | not started | nothing pushed, deployed or submitted |
+
+## Baseline (previous version, `main` @ 56722ab, reproduced 2026-12-02)
+
+- Reload after the Judge Demo returned to the empty launcher: **all work lost** (no persistence).
+- `window.confirm` used before PDF export; `resetProject()` discards the work.
+- Static review items (fallback prose / fabricated "no issues", chapter-agnostic chat revisions, IME Enter,
+  layered retries) confirmed in source (`lib/agent-fallbacks.ts`, `lib/run-agent.ts`,
+  `components/ChapterChatPanel.tsx`, `components/PlanChatPanel.tsx`, `lib/gemma.ts`). The new studio does
+  not use those paths; the old pipeline is kept at `/classic` for comparison only.
+
+## Acceptance checks
+
+| ID | Grade | Evidence | Not yet verified |
+|---|---|---|---|
+| A01 write without AI, IME | partial | Browser: typed a new paragraph, Enter, selection, undo/redo (web, EN). All Enter handlers in studio inputs check `isComposing`; the editor is ProseMirror (native IME handling) | Real Japanese IME composition on macOS/Windows/iOS |
+| A02 reload restores | pass (web) | Browser: typed → "Saved in this browser" → reload → same text, same chapter (`#work=` + per-device resume point). Unit: `storage.test.ts` save→reload | Real Anna APS (needs sign-in) |
+| A03 save failure | pass (unit) / partial (UI) | `saver.test.ts`: injected network failure keeps text, status `error`, backoff retry succeeds; quota not auto-retried. UI banner with Retry + "Export the text" | Forcing offline in a real browser session |
+| A04 two tabs | pass (unit) / partial (UI) | `saver.test.ts`: second writer gets a conflict; "use mine" keeps theirs in history, "open theirs" keeps mine in history; IndexedDB CAS test | Two real browser tabs typing at once |
+| A05 proposal stays on its chapter | pass | Browser: proposal made on ch.1, switched to ch.2, accepted → app reopened ch.1 and applied there; ch.2 unchanged | — |
+| A06 late result vs manual edits | pass (unit) | `proposals.test.ts`: changed source → conflict; moved-but-unique text relocated; ambiguous → conflict. UI shows "original text changed" with copy / ask again | Browser repro with a slow live model |
+| A07 partial accept + one undo | pass | `editor.test.ts` (marks outside the change kept, heading kept, one undo restores exactly); browser: 2 of 3 changes accepted, bold kept, "Undo accept" restored the paragraph | Japanese multi-paragraph proposal in the browser |
+| A08 failures never look like success | pass | `ai.test.ts` (empty / placeholder / wrong language / unchanged / truncated / invalid JSON → `bad-output`); review drops invented quotes (browser: "1 finding dropped"); Executa: malformed JSON → failed chapter, all-failed run → `failed` | — |
+| A09 cancel / reload / resume | partial | Unit: cancel aborts and discards late result; reload marks in-flight requests `unknown` (not re-sent). Executa protocol test: re-invoking a run does not re-pay finished chapters; quota stops the run keeping finished chapters | Live cancel in Anna; Cloud Agent sleep/restart |
+| A10 Anna auth / credit failure | partial | Adapter maps `APP_QUOTA_EXCEEDED` / `APP_NOT_GRANTED` / error frames; harness (`--no-llm`): refusal shown as "AI is not available here", nothing applied. `check-anna-bundle.mjs`: no provider code or `/api/` paths in the Anna bundle | Real Anna account with low credit |
+| A11 reorder / archive / restore | partial | Unit: stable ids across reorder/remove/restore; shelf archive/restore implemented | Browser pass over archive → restore with proposals and history |
+| A12 export / re-import | partial | Unit: JA export keeps order and punctuation; project JSON round-trips bodies exactly; unknown versions refused | 100k-character work; printed PDF glyph check |
+| A13 isolation | partial | Revisions from another work are refused (unit). Anna: data only in the app's `scope:"app"` bucket under the host's user identity; no client-supplied user id | Two real Anna accounts |
+| A14 keyboard / phone / zoom | partial | Browser: 390 px — no horizontal scroll; panels become drawers below 1080 px; reorder has keyboard buttons; shortcuts listed in Display settings | Full keyboard-only pass, 320 px, 200 % text, screen reader |
+| A15 icon | partial | `artifacts/brand/sheet.png`: 16/32/48/120 px on light and dark, mono variant, round and rounded masks | Anna listing image spec check at release |
+
+## Anna target (checked 2026-12-02)
+
+| Check | Result |
+|---|---|
+| `anna-app validate --strict` (CLI 0.1.68, schema dispatcher 0.36.0) | pass |
+| `npm run build:anna` → bundle 5 files / ~750 KiB, Executa 20 KiB; boundary check (no provider code, no inline scripts) | pass |
+| `anna-app dev --no-llm`: bundle loads, SDK connects, sample work saved through `anna.storage` ("Saved to Anna") | pass (legacy dev storage) |
+| `anna-app executa dev`: describe, `ping` (v2, sampling negotiated), `review_work` | pass |
+| Executa protocol tests (fake Agent): 7/7 | pass |
+| Background job from the window (`tools.invokeAsync`) in the harness | dispatched; failed as expected because `--no-llm` disables reverse sampling (`tool_failed`) |
+| Real Anna LLM / APS / Cloud Agent run | **not-run** — needs the owner to sign in (`anna-app login`) |
+
+Bugs found and fixed while testing in the harness: storage `get` without `exists`/`etag` on the legacy
+backend (work "not found"), and ignored `event:"error"` stream frames (wrong error shown).
+
+## Commands
+
+```
+npm run lint        # ESLint (0 errors)
+npm run typecheck   # tsc --noEmit
+npm test            # 52 unit tests (studio + legacy formatter)
+npm run test:anna   # Anna bundle build + boundary check + 7 Executa protocol tests (Node 22)
+npm run build       # Next.js web build
+cd anna && npm install && npx anna-app validate --strict
+```
+
+## Known gaps / next
+
+1. Real Anna run (LLM, APS, files export, background job) after the owner signs in.
+2. Verify phase: independent reviewer, keyboard-only and 200 % zoom pass, 100k-character performance
+   measurement, IME check on a real Japanese input method, UI quality loop.
+3. UI polish seen on phone width: header actions wrap onto a second row; "Partially accepted" label.
+4. AI output quality evaluation set (20 small tasks) — not started; no model quality claims are made.
+5. Structure-level AI (outline suggestions) and bible extraction from text — not implemented.
