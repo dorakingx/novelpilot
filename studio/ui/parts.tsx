@@ -4,13 +4,24 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import type { CoverStyle } from "../domain/types";
 
 export function BrandMark({ size = 30 }: { size?: number }) {
+  const id = useId().replace(/:/g, "");
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
-      <rect width="64" height="64" rx="15" fill="#365B73" />
-      <path d="M17 47V17h8.5v30z" fill="#FFFEFA" />
-      <path d="M38.5 47V17H47v30z" fill="#FFFEFA" />
-      <path d="M17 17h8.5l21.5 30h-8.5z" fill="#E6CDB4" />
-      <path d="M38.5 17H47l-8.5 8.5z" fill="#A76E47" />
+      <defs>
+        <linearGradient id={`bm${id}`} x1="0" y1="0" x2="0.9" y2="1">
+          <stop offset="0" stopColor="#4F8FC0" />
+          <stop offset="1" stopColor="#244A6E" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="14" fill={`url(#bm${id})`} />
+      <path d="M7 49c8.5-3.6 17-3.6 24 0.8V26.5c-7-4-15.5-4-24 0z" fill="#FFFEFA" />
+      <path d="M57 49c-8.5-3.6-17-3.6-24 0.8V26.5c7-4 15.5-4 24 0z" fill="#E9DFD3" />
+      <path d="M11.5 34.5c5-1.8 10-1.8 15 0M11.5 40.5c5-1.8 10-1.8 15 0" stroke="#A9BCCC" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+      <g transform="rotate(14 32 30)">
+        <path d="M32 6l8.5 17c0 5.2-3.8 9.4-8.5 13-4.7-3.6-8.5-7.8-8.5-13z" fill="#F0A46E" />
+        <path d="M32 22v14" stroke="#244A6E" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="32" cy="20.5" r="2.4" fill="#244A6E" />
+      </g>
     </svg>
   );
 }
