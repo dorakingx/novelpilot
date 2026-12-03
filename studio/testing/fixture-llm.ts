@@ -31,7 +31,7 @@ export function createFixtureAdapter() {
             { kind: "style", quote: ja ? "本文に存在しない引用" : "a quote that is not in the text", reason: "invented" },
           ].filter(Boolean),
         }),
-        model: "test-fixture",
+        model: "fixture",
         stopReason: "end" as const,
       };
     }
@@ -40,11 +40,11 @@ export function createFixtureAdapter() {
       const revised = ja
         ? passage.replace(/た。/g, "ていた。").replace(/静かに/g, "そっと")
         : passage.replace(/\bstood\b/g, "hung").replace(/\bcold\b/g, "icy").replace(/\bsingle\b/g, "lone");
-      return { text: revised === passage ? passage + (ja ? "そして息をついた。" : " She breathed out.") : revised, model: "test-fixture", stopReason: "end" as const };
+      return { text: revised === passage ? passage + (ja ? "そして息をついた。" : " She breathed out.") : revised, model: "fixture", stopReason: "end" as const };
     }
     return {
       text: ja ? "風が変わった。ナギは顔を上げ、霧の向こうに灯りを探した。\n\n灯台の窓は、まだ暗いままだった。" : "The wind changed. Nagi looked up and searched the fog for a light.\n\nThe lighthouse windows were still dark.",
-      model: "test-fixture",
+      model: "fixture",
       stopReason: "end" as const,
     };
   });

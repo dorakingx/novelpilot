@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowDown, ArrowUp, Check, CheckCheck, Circle, CircleDas
 import { useEffect, useMemo, useState } from "react";
 import { addChapter, moveChapter, newBibleEntry, removeChapterFromOrder } from "../domain/project";
 import { docToPlainText } from "../domain/text";
+import { diffSegments } from "../domain/diff";
 import { exportMarkdown, exportPlainText, exportPrintHtml, exportProjectFile, selectExportChapters, chapterHeading } from "../domain/transfer";
 import type {
   BibleEntry,
@@ -417,12 +418,18 @@ export function ReviewView({
   };
 }) {
   const { t, lang } = useStudio();
+  const isOutdated = (run: ReviewRun | undefined, cid: Id): boolean =>
+    Boolean(
+      run &&
+        run.status !== "running" &&
+        ((currentChapterId === cid && run.revisionId !== headRevisionId) || meta.chapters[cid].updatedAt > (run.finishedAt ?? run.startedAt))
+    );
   const bg = background;
   const active = bg?.job && (bg.job.state === "queued" || bg.job.state === "running");
   return (
     <div className="np-view">
       <div className="np-view-inner">
-        <ReviewStrip meta={meta} reviews={reviews} />
+        <ReviewStrip meta={meta} reviews={reviews} isOutdated={isOutdated} />
         <header style={{ order: -1 }}>
           <h1>{t.review}</h1>
           {bg?.available && (
@@ -458,11 +465,11 @@ export function ReviewView({
         <ol className="np-list">
           {meta.chapterOrder.map((cid, i) => {
             const run = reviews.find((r) => r.chapterId === cid);
-            const outdated =
-              run &&
-              run.status !== "running" &&
-              ((currentChapterId === cid && run.revisionId !== headRevisionId) || meta.chapters[cid].updatedAt > (run.finishedAt ?? run.startedAt));
-            const stateChip = !run
+            const outdated = isOutdated(run, cid);
+            const openN = run?.findings.filter((f) => f.state === "open").length ?? 0;
+            const stateChip = outdated
+              ? <span className="np-chip"><History aria-hidden="true" /> {t.reviewStale}{openN ? ` · ${t.toRecheck(openN)}` : ""}</span>
+              : !run
               ? <span className="np-chip"><Circle aria-hidden="true" /> {t.reviewNotRun}</span>
               : run.status === "running"
                 ? <span className="np-chip info">{t.reviewRunning}</span>
@@ -480,7 +487,6 @@ export function ReviewView({
                     {i + 1}. {meta.chapters[cid].title}
                   </span>
                   {stateChip}
-                  {outdated && <span className="np-chip warn"><History aria-hidden="true" /> {t.reviewStale}</span>}
                   {bible.needsCheck.includes(cid) && (
                     <span className="np-chip warn">
                       ⚑ {t.needsCheck}
@@ -513,8 +519,8 @@ export function ReviewView({
                 {run?.findings.map((f) => (
                   <div key={f.id} className={`np-entry np-finding${outdated ? " outdated" : ""}`} style={{ background: "var(--np-bg)" }}>
                     <h3 style={{ fontSize: 14 }}>
-                      <span className={`np-chip ${f.kind === "contradiction" ? "bad" : f.kind === "check" ? "warn" : f.kind === "thread" ? "accent" : "info"}`}>{t.findingKinds[f.kind]}</span>
-                      <span className="np-chip">{t.findingStates[f.state]}</span>
+                      <span className={`np-chip ${outdated ? "" : f.kind === "contradiction" ? "bad" : f.kind === "check" ? "warn" : f.kind === "thread" ? "accent" : "info"}`}>{t.findingKinds[f.kind]}</span>
+                      <span className="np-chip">{outdated && f.state === "open" ? t.outdatedShort : t.findingStates[f.state]}</span>
                     </h3>
                     <blockquote>{f.quote}</blockquote>
                     <p>{f.reason}</p>
@@ -547,11 +553,11 @@ export function ReviewView({
   );
 }
 
-function ReviewStrip({ meta, reviews }: { meta: ProjectMeta; reviews: ReviewRun[] }) {
+function ReviewStrip({ meta, reviews, isOutdated }: { meta: ProjectMeta; reviews: ReviewRun[]; isOutdated(run: ReviewRun | undefined, cid: Id): boolean }) {
   const { t } = useStudio();
   const cells = meta.chapterOrder.map((cid) => {
     const run = reviews.find((r) => r.chapterId === cid);
-    const stale = run && run.status !== "running" && meta.chapters[cid].updatedAt > (run.finishedAt ?? run.startedAt);
+    const stale = isOutdated(run, cid);
     const kind = !run ? "none" : stale ? "stale" : run.status === "findings" ? "findings" : run.status === "no-findings" ? "ok" : run.status === "partial" ? "partial" : run.status === "running" ? "running" : "failed";
     return { cid, kind, open: run?.findings.filter((f) => f.state === "open").length ?? 0 };
   });
@@ -564,6 +570,7 @@ function ReviewStrip({ meta, reviews }: { meta: ProjectMeta; reviews: ReviewRun[
       <div className="np-strip-cells" aria-hidden="true">
         {cells.map((c, i) => (
           <span key={c.cid} className={`np-cell ${c.kind}`} title={`${i + 1}. ${meta.chapters[c.cid].title}`}>
+            <span className="n">{i + 1}</span>
             {c.kind === "ok" ? "✓" : c.kind === "findings" ? "!" : c.kind === "stale" ? "↻" : c.kind === "partial" ? "◐" : c.kind === "failed" ? "×" : ""}
           </span>
         ))}
@@ -616,6 +623,7 @@ export function ReaderView({ meta, onEdit, startChapterId }: { meta: ProjectMeta
 
 export function HistoryDialog({
   language,
+  currentText,
   open,
   onClose,
   projectId,
@@ -627,6 +635,7 @@ export function HistoryDialog({
   onRestore,
 }: {
   language: "ja" | "en";
+  currentText?: string;
   open: boolean;
   onClose(): void;
   projectId: Id;
@@ -670,7 +679,7 @@ export function HistoryDialog({
                 <span className="t">
                   {t.kinds[h.kind]}
                   {h.label && h.kind === "snapshot" ? `: ${h.label}` : ""}
-                  {h.id === headRevisionId ? " ✓" : ""}
+                  {h.id === headRevisionId ? ` · ${t.current}` : ""}
                   <br />
                   <small style={{ color: "var(--np-ink-2)" }}>{formatDate(h.createdAt, lang)}</small>
                 </span>
@@ -682,9 +691,27 @@ export function HistoryDialog({
         <div>
           {preview ? (
             <>
-              <div className="np-diff" style={{ maxHeight: "42vh" }}>
-                {preview.text || "—"}
-              </div>
+              {preview.id !== headRevisionId && currentText !== undefined ? (
+                <>
+                  <p style={{ fontSize: 12.5, color: "var(--np-ink-2)", margin: "0 0 6px" }}>{t.compareLegend}</p>
+                  <div className="np-diff" style={{ maxHeight: "42vh" }} aria-label={t.compareLegend}>
+                    {diffSegments(currentText, preview.text, language).map((s, i) =>
+                      s.kind === "equal" ? (
+                        <span key={i}>{s.text}</span>
+                      ) : (
+                        <span key={i}>
+                          {s.removed && <del>{s.removed}</del>}
+                          {s.added && <ins>{s.added}</ins>}
+                        </span>
+                      )
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="np-diff" style={{ maxHeight: "42vh" }}>
+                  {preview.text || "—"}
+                </div>
+              )}
               {preview.id !== headRevisionId && (
                 <>
                   <p style={{ fontSize: 12.5, margin: "8px 0", color: "var(--np-ink-2)" }}>{t.restoreNote}</p>

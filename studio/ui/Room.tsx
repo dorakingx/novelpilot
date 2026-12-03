@@ -63,8 +63,11 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [undoable, setUndoable] = useState<Record<string, string>>({}); // proposalId -> doc JSON right after apply
   // Which numbered changes of each suggestion are included (shared by the inline marks and the panel).
+  const [historyText, setHistoryText] = useState<string | undefined>(undefined);
   const [acceptedMap, setAcceptedMap] = useState<Record<string, number[]>>({});
   const [inlinePlaced, setInlinePlaced] = useState(true);
+  /** Bumped when an edit removed the inline suggestion, so placement is re-checked against the new text. */
+  const [placeTick, setPlaceTick] = useState(0);
   const [pendingApply, setPendingApply] = useState<{ p: AiProposal; accepted: ReadonlySet<number> | null } | null>(null);
   const [liveCounts, setLiveCounts] = useState<{ key: string; characters: number; words: number } | null>(null);
   const countTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -482,11 +485,16 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
         text: focused.kind === "continue" ? focused.proposedText : undefined,
         accepted: focusedAccepted,
       });
-    if (!placed) ed.showSuggestion(null);
+    if (!placed) {
+      // The text under the suggestion changed: it can no longer be applied as shown. Record that on the
+      // proposal itself so the bar, the inline marks and the panel card all say the same thing.
+      ed.showSuggestion(null);
+      void setProposal(focused.id, (x) => (x.state === "pending" ? { ...x, state: "conflict" } : x));
+    }
     const id = setTimeout(() => setInlinePlaced(placed), 0);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focused?.id, focusedAccepted.join(","), w.chapter?.key]);
+  }, [focused?.id, focusedAccepted.join(","), w.chapter?.key, placeTick]);
 
   // ------------------------------------------------------------ keyboard
 
@@ -583,16 +591,19 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
         <span className={`np-save ${st?.status ?? "saved"}`} role="status" aria-live="polite">
           <span className="dot" aria-hidden="true" />
           <span className="hide-narrow">{saveLabel}</span>
-          <span className="show-narrow np-save-label">{!st || st.status === "saved" ? t.saved : saveLabel}</span>
+          <span className="show-narrow np-save-label">{!st || st.status === "saved" ? t.savedShort(env.repo.storage.location) : saveLabel}</span>
         </span>
-        <button className="np-btn quiet icon" onClick={() => setDialog("history")} aria-label={t.history} title={t.history} disabled={!chapterId}>
-          <History />
+        <button className="np-btn quiet np-hbtn" onClick={() => {
+            setHistoryText(editor.current?.getText());
+            setDialog("history");
+          }} title={t.history} disabled={!chapterId}>
+          <History aria-hidden="true" /> <span className="np-hlabel">{t.history}</span>
         </button>
-        <button className="np-btn quiet icon" onClick={() => setDialog("export")} aria-label={t.export} title={t.export}>
-          <Download />
+        <button className="np-btn quiet np-hbtn" onClick={() => setDialog("export")} title={t.export}>
+          <Download aria-hidden="true" /> <span className="np-hlabel">{t.export}</span>
         </button>
-        <button className="np-btn quiet icon" onClick={() => setDialog("settings")} aria-label={t.settings} title={t.settings}>
-          <Settings2 />
+        <button className="np-btn quiet np-hbtn" onClick={() => setDialog("settings")} title={t.settings}>
+          <Settings2 aria-hidden="true" /> <span className="np-hlabel">{t.settings}</span>
         </button>
       </header>
 
@@ -815,6 +826,8 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
                     }}
                     onSelectionChange={setHasSelection}
                     onToggleChange={(cid) => focused && toggleChange(focused.id, cid)}
+                    onSuggestionLost={() => setPlaceTick((n) => n + 1)}
+                    onReady={() => setPlaceTick((n) => n + 1)}
                   />
                 )}
               </div>
@@ -877,6 +890,7 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
                 onJump={(q) => void jumpToQuote(chapterId, q)}
                 onClose={() => setRight(false)}
                 acceptedMap={acceptedMap}
+                inlineId={focused && inlinePlaced ? focused.id : null}
                 onToggleChange={toggleChange}
               />
             )}
@@ -914,6 +928,7 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
       {chapterId && (
         <HistoryDialog
           language={meta.language}
+          currentText={historyText}
           open={dialog === "history"}
           onClose={() => setDialog(null)}
           projectId={meta.id}

@@ -90,10 +90,12 @@ test("A05/A07: a chapter-1 proposal accepted from chapter 2 changes chapter 1 on
   await p2.click({ clickCount: 3 });
   await page.getByRole("button", { name: "Revise selection" }).click();
   const card = page.locator(".np-proposal").filter({ hasText: "Revise selection" });
-  await expect(card.getByRole("button", { name: "Accept all" })).toBeVisible();
+  // In its own chapter the suggestion is shown in the text and applied from the bar; the card is one line.
+  await expect(card).toContainText("shown in the text");
   const ch2 = page.getByRole("button", { name: /The North Cape/ });
   await ch2.click();
   await expect(page.locator(".np-chapter-title")).toHaveValue("The North Cape");
+  await expect(card.getByRole("button", { name: "Accept all" })).toBeVisible();
   const ch2Text = await prose(page).textContent();
   await card.getByRole("button", { name: "Accept all" }).click();
   await expect(page.locator(".np-chapter-title")).toHaveValue("Morning Fog");
@@ -279,7 +281,7 @@ test("honesty: Stop always settles to 'Stopped', and an outdated review says so 
   await expect(page.locator(".np-save")).toContainText(/Saved/, { timeout: 10_000 });
   await page.waitForTimeout(1800);
   await page.getByRole("tab", { name: "Review" }).click();
-  await expect(page.getByText(/1 open \(outdated\)/)).toBeVisible();
+  await expect(page.getByText(/Outdated — the text changed · 1 to re-check/)).toBeVisible();
   await expect(page.getByText(/0 open findings · 1 outdated/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Agree" })).toHaveCount(0);
 });
@@ -301,4 +303,34 @@ test("inline review: suggestion shows in the manuscript; clicking a change leave
   await expect(p2).toContainText("cold, and on the landing");
   await expect(p2).toContainText("lone sheet");
   await expect(p2.locator("strong")).toHaveText("three");
+});
+
+test("honesty: editing inside a shown suggestion retires it everywhere (bar, marks, card)", async ({ page }) => {
+  await fresh(page);
+  await openSample(page);
+  const p2 = page.locator(".np-prose p").nth(1);
+  await p2.click({ clickCount: 3 });
+  await page.getByRole("button", { name: "Revise selection" }).click();
+  const bar = page.getByRole("region", { name: "AI suggestion" });
+  await expect(bar).toContainText("3 of 3 changes selected");
+  await expect(page.getByText(/3 changes shown in the text/)).toBeVisible();
+  // type inside the suggested paragraph
+  await p2.click({ position: { x: 20, y: 8 } });
+  await page.keyboard.type("X");
+  await expect(bar).toHaveCount(0);
+  await expect(page.locator(".np-prose .np-sg-ins")).toHaveCount(0);
+  await expect(page.locator(".np-proposal").first()).toContainText("The original text changed");
+  await expect(page.locator(".np-proposal").first().getByRole("button", { name: /Accept/ })).toHaveCount(0);
+});
+
+test("honesty: the inline suggestion is still drawn after visiting another tab", async ({ page }) => {
+  await fresh(page);
+  await openSample(page);
+  await page.locator(".np-prose p").nth(1).click({ clickCount: 3 });
+  await page.getByRole("button", { name: "Revise selection" }).click();
+  await expect(page.locator(".np-prose .np-sg-ins")).toHaveCount(3);
+  await page.getByRole("tab", { name: "Structure" }).click();
+  await page.getByRole("tab", { name: "Manuscript" }).click();
+  await expect(page.getByRole("region", { name: "AI suggestion" })).toContainText("3 of 3 changes selected");
+  await expect(page.locator(".np-prose .np-sg-ins")).toHaveCount(3);
 });

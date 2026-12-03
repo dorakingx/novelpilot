@@ -69,3 +69,37 @@ Remaining below-5 themes both critics repeat (structural, not polish): show AI c
 manuscript** (track-changes style) with a sticky Accept bar, especially on phones; a richer History
 (compare against current, restore from preview); a picture of the book's structure (chapter sizes on one
 scale); header actions labelled at desktop width; fewer type sizes. No real-user test has been run.
+
+## Iteration 4 — 2026-12-03 (commit 1952f02 + History compare) — D5 A structural change
+
+The owner chose one structural redesign (D5 A): AI revisions are drawn **inside the manuscript** as
+numbered insertions/deletions (click a change to include or leave it out), a sticky bar applies them, and
+History compares a version with the current text. Captured as `artifacts/ui/iter-5`.
+
+| | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 | Q8 | Q9 | Mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Critic A | 3 | 3 | 4 | 3 | 2 | 3 | 2 | 3 | 3 | 2.89 |
+| Critic B | 3 | 3 | 3 | 4 | 2 | 3 | 3 | 3 | 3 | 3.00 |
+| **Lower** | 3 | 3 | 3 | 3 | 2 | 3 | 2 | 3 | 3 | **2.78** (−0.22) |
+
+The structural change introduced a real honesty bug that both critics found independently: after leaving
+the Manuscript tab (or editing inside the suggested passage) the inline marks disappeared but the bar still
+offered "Accept all". Other confirmed defects: the suggestion appeared three times (inline, panel preview,
+panel change list); the live suggestion could be folded under "Earlier"; an outdated review said "1 open
+(outdated)" next to a summary of "0 open"; unlabelled coverage squares; ~10 px change numbers; icon-only
+header actions; "Saved" on phones hid where; "fixture" vs "test-fixture"; editor focus ring read as a box
+around the whole chapter.
+
+Changes for iteration 5 (all E2E-guarded where behavioural):
+- One state for the suggestion: when an edit touches the suggested passage the proposal itself becomes
+  *conflict* (bar and marks go, the card says why); after a remount (tab switch) the marks are redrawn.
+  New E2E: "editing inside a shown suggestion retires it everywhere", "inline suggestion is still drawn
+  after visiting another tab".
+- While a suggestion is shown in the text the panel card is one line ("3 changes shown in the text — apply
+  from the bar below") with details folded; live work is ordered first and never folded; Continue becomes
+  secondary while a suggestion waits.
+- One outdated rule for the review list and the strip; outdated rows read "Outdated — the text changed ·
+  1 to re-check" in a neutral chip and findings show "outdated" instead of "Open"; strip cells are numbered
+  (44×32 px) with stronger borders.
+- Change numbers are 12 px filled badges; deletions keep the ink colour; editor focus ring removed (the
+  caret shows focus); header actions show text labels from 1280 px; phone save status "Saved locally".

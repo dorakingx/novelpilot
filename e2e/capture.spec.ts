@@ -2,8 +2,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 
-const ITER = process.env.UI_ITER ?? "0";
-const OUT = `artifacts/ui/iter-${ITER}`;
+// Without UI_ITER (plain `npm run e2e`) the run is a smoke test and writes to the git-ignored e2e folder.
+const ITER = process.env.UI_ITER;
+const OUT = ITER ? `artifacts/ui/iter-${ITER}` : "artifacts/e2e/capture";
 mkdirSync(OUT, { recursive: true });
 test.use({ locale: "en-US" });
 

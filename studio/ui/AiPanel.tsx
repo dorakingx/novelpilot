@@ -29,6 +29,8 @@ export interface AiPanelProps {
   onJump(quote: string): void;
   onClose?(): void;
   acceptedMap: Record<string, number[]>;
+  /** Id of the suggestion currently shown inside the manuscript (with the accept bar), if any. */
+  inlineId?: string | null;
   onToggleChange(proposalId: string, changeId: number): void;
 }
 
@@ -45,7 +47,12 @@ export function AiPanel(props: AiPanelProps) {
   const running = props.proposals.some((p) => p.job.status === "running" || p.job.status === "cancel-requested");
   const latestReview = props.reviews.find((r) => r.chapterId === props.chapterId);
 
-  const visible = props.proposals.filter((p) => p.state === "pending" || p.state === "conflict" || p.job.status === "running" || props.canUndo[p.id]).slice(0, 12);
+  // Live work first (running, then the suggestion shown in the text), so it is never folded under "Earlier".
+  const rank = (p: AiProposal) => (p.job.status === "running" || p.job.status === "cancel-requested" ? 0 : p.id === props.inlineId ? 1 : 2);
+  const visible = props.proposals
+    .filter((p) => p.state === "pending" || p.state === "conflict" || p.job.status === "running" || props.canUndo[p.id])
+    .slice(0, 12)
+    .sort((a, b) => rank(a) - rank(b));
 
   return (
     <div className="np-panel">
@@ -74,7 +81,7 @@ export function AiPanel(props: AiPanelProps) {
           </label>
           <div className="np-actions-list">
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-              <button className="np-btn primary" style={{ flex: 1 }} onClick={() => props.onContinue(instruction, length)} disabled={running}>
+              <button className={`np-btn${props.inlineId ? "" : " primary"}`} style={{ flex: 1 }} onClick={() => props.onContinue(instruction, length)} disabled={running}>
                 <Sparkles /> {t.aiContinue}
               </button>
               <label className="sr-only" htmlFor="np-len">
@@ -138,6 +145,7 @@ export function AiPanel(props: AiPanelProps) {
             onUndo={props.onUndo}
             acceptedIds={props.acceptedMap[p.id]}
             onToggleChange={props.onToggleChange}
+            inline={p.id === props.inlineId}
           />
         ))}
         {visible.length > 2 && (
@@ -188,8 +196,11 @@ function ReviewSummary({ run, headRevisionId, onOpen }: { run: ReviewRun; headRe
   return (
     <div className="np-proposal">
       <header>
-        <span className={`np-chip ${tone}`}>{label}</span>
-        {outdated && <span className="np-chip warn">{t.reviewOutdated}</span>}
+        {outdated ? (
+          <span className="np-chip">{t.reviewStale}{open ? ` · ${t.toRecheck(open)}` : ""}</span>
+        ) : (
+          <span className={`np-chip ${tone}`}>{label}</span>
+        )}
       </header>
       {run.status === "running" && (
         <div className="np-progress" role="progressbar" aria-label={t.reviewRunning}>
@@ -277,8 +288,11 @@ function ProposalCard({
   onUndo,
   acceptedIds,
   onToggleChange,
+  inline = false,
 }: Pick<AiPanelProps, "onCancel" | "onAccept" | "onDismiss" | "onRetry" | "onUndo" | "onToggleChange"> & {
   acceptedIds?: number[];
+  /** This suggestion is shown inside the manuscript with the accept bar: keep the card to one line. */
+  inline?: boolean;
   p: AiProposal;
   chapterLabel: string;
   otherChapter: boolean;
@@ -315,7 +329,7 @@ function ProposalCard({
       <span className="np-meta">
         {formatDate(p.createdAt, uiLang)}
         {p.job.model ? ` · ${p.job.model}` : p.job.adapter ? ` · ${p.job.adapter}` : ""}
-        {stale && p.state === "pending" && status === "succeeded" ? ` · ${t.aiStale}` : ""}
+        {stale && !inline && p.state === "pending" && status === "succeeded" ? ` · ${t.aiStale}` : ""}
       </span>
       {(status === "running" || status === "cancel-requested") && (
         <>
@@ -348,7 +362,27 @@ function ProposalCard({
           </div>
         </>
       )}
-      {status === "succeeded" && p.proposedText && p.state !== "accepted" && p.state !== "partially-accepted" && (
+      {inline && status === "succeeded" && p.proposedText && p.state === "pending" && (
+        <>
+          <p style={{ fontSize: 13.5, margin: 0 }}>{p.kind === "revise" ? t.shownInText(ids.length) : t.continueShownInText}</p>
+          {p.kind === "revise" && (
+            <details className="np-fold">
+              <summary>{t.details}</summary>
+              <DiffView segments={segments} accepted={accepted} toggle={toggle} label={title} />
+              <ChangeChips segments={segments} accepted={accepted} toggle={toggle} />
+            </details>
+          )}
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <button className="np-btn small quiet" onClick={copy}>
+              <Copy /> {t.aiCopy}
+            </button>
+            <button className="np-btn small quiet" onClick={() => onRetry(p)}>
+              <RotateCcw /> {t.aiRetry}
+            </button>
+          </div>
+        </>
+      )}
+      {!inline && status === "succeeded" && p.proposedText && p.state !== "accepted" && p.state !== "partially-accepted" && (
         <>
           {p.kind === "revise" ? (
             <>

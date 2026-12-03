@@ -52,16 +52,25 @@ interface Props {
   initialSelection?: number;
   /** Click on an inline change: include / exclude it. */
   onToggleChange?(changeId: number): void;
+  /** Called after an edit when the inline suggestion was showing and is no longer (the author edited inside it). */
+  onSuggestionLost?(): void;
+  /** Called once the editor instance exists (also after a remount, e.g. returning from another tab). */
+  onReady?(): void;
 }
 
 export const ManuscriptEditor = forwardRef<EditorApi, Props>(function ManuscriptEditor(props, ref) {
   const onChange = useRef(props.onChange);
   const onSel = useRef(props.onSelectionChange);
   const onToggle = useRef(props.onToggleChange);
+  const onLost = useRef(props.onSuggestionLost);
+  const hadOverlay = useRef(false);
+  const onReady = useRef(props.onReady);
   useEffect(() => {
     onChange.current = props.onChange;
     onSel.current = props.onSelectionChange;
     onToggle.current = props.onToggleChange;
+    onLost.current = props.onSuggestionLost;
+    onReady.current = props.onReady;
   });
 
   const editor = useEditor(
@@ -80,7 +89,15 @@ export const ManuscriptEditor = forwardRef<EditorApi, Props>(function Manuscript
           spellcheck: props.language === "en" ? "true" : "false",
         },
       },
-      onUpdate: ({ editor: e }) => onChange.current(sanitizeDoc(e.getJSON())),
+      onUpdate: ({ editor: e, transaction }) => {
+        onChange.current(sanitizeDoc(e.getJSON()));
+        // The overlay plugin clears itself when an edit touches the suggested range; tell the owner so the
+        // accept bar never offers a suggestion that is no longer visible.
+        if (transaction.docChanged && hadOverlay.current && !suggestionKey.getState(e.state)?.s) {
+          hadOverlay.current = false;
+          onLost.current?.();
+        }
+      },
       onSelectionUpdate: ({ editor: e }) => onSel.current?.(!e.state.selection.empty),
       onCreate: ({ editor: e }) => {
         if (props.initialSelection && props.initialSelection <= e.state.doc.content.size) {
@@ -94,6 +111,10 @@ export const ManuscriptEditor = forwardRef<EditorApi, Props>(function Manuscript
     },
     [props.chapterKey]
   );
+
+  useEffect(() => {
+    if (editor) onReady.current?.();
+  }, [editor]);
 
   useEffect(() => {
     if (!editor) return;
@@ -181,9 +202,11 @@ export const ManuscriptEditor = forwardRef<EditorApi, Props>(function Manuscript
         if (!editor) return false;
         try {
           editor.view.dispatch(editor.state.tr.setMeta(suggestionKey, { s }).setMeta("addToHistory", false));
+          hadOverlay.current = Boolean(s);
           return true;
         } catch {
           editor.view.dispatch(editor.state.tr.setMeta(suggestionKey, { s: null }).setMeta("addToHistory", false));
+          hadOverlay.current = false;
           return false;
         }
       },
