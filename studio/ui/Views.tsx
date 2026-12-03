@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ArrowDown, ArrowUp, Check, CheckCheck, Circle, CircleDashed, FileDown, History, Lock, PenLine, Plus, RotateCcw, ScanSearch, Trash2, Undo2, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Check, CheckCheck, Circle, CircleDashed, FileDown, History, Info, Lock, PenLine, Plus, RotateCcw, ScanSearch, Trash2, Undo2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { addChapter, moveChapter, newBibleEntry, removeChapterFromOrder } from "../domain/project";
 import { docToPlainText } from "../domain/text";
@@ -737,12 +737,14 @@ export function ExportDialog({
   meta,
   bible,
   beforeExport,
+  pendingSuggestions = 0,
 }: {
   open: boolean;
   onClose(): void;
   meta: ProjectMeta;
   bible: StoryBibleDoc;
   beforeExport(): Promise<boolean>;
+  pendingSuggestions?: number;
 }) {
   const { env, t } = useStudio();
   const [bodies, setBodies] = useState<Record<Id, ManuscriptDoc> | null>(null);
@@ -782,8 +784,9 @@ export function ExportDialog({
       ) : (
         <>
           {sel && sel.skippedEmpty.length > 0 && (
-            <div className="np-banner warn">{t.emptyChaptersNamed(sel.skippedEmpty.map((id) => `${meta.chapterOrder.indexOf(id) + 1}. ${meta.chapters[id].title}`).join(", "))}</div>
+            <p className="np-note warn"><AlertTriangle aria-hidden="true" /> {t.emptyChaptersNamed(sel.skippedEmpty.map((id) => `${meta.chapterOrder.indexOf(id) + 1}. ${meta.chapters[id].title}`).join(", "))}</p>
           )}
+          {pendingSuggestions > 0 && <p className="np-note"><Info aria-hidden="true" /> {t.exportPendingAi(pendingSuggestions)}</p>}
           <div className="np-actions-list">
             <button className="np-btn" onClick={() => void run("txt")}>
               <FileDown /> {t.exportTxt}

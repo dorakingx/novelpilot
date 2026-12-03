@@ -68,6 +68,7 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
   const [inlinePlaced, setInlinePlaced] = useState(true);
   /** Bumped when an edit removed the inline suggestion, so placement is re-checked against the new text. */
   const [placeTick, setPlaceTick] = useState(0);
+  const lastShown = useRef<string | null>(null);
   const [pendingApply, setPendingApply] = useState<{ p: AiProposal; accepted: ReadonlySet<number> | null } | null>(null);
   const [liveCounts, setLiveCounts] = useState<{ key: string; characters: number; words: number } | null>(null);
   const countTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -491,7 +492,13 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
       ed.showSuggestion(null);
       void setProposal(focused.id, (x) => (x.state === "pending" ? { ...x, state: "conflict" } : x));
     }
-    const id = setTimeout(() => setInlinePlaced(placed), 0);
+    // On narrow screens the AI sheet would cover the bar that applies a new suggestion: close it.
+    const fresh = placed && lastShown.current !== focused.id;
+    if (placed) lastShown.current = focused.id;
+    const id = setTimeout(() => {
+      setInlinePlaced(placed);
+      if (fresh && window.innerWidth < 1080) setRight(false);
+    }, 0);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focused?.id, focusedAccepted.join(","), w.chapter?.key, placeTick]);
@@ -841,6 +848,7 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
                     : focused.kind === "continue"
                       ? t.aiBarContinue
                       : t.aiBarRevise(focusedAccepted.length, focusedIds.length)}
+                  {inlinePlaced && focused.target.baseRevisionId !== st?.headRevisionId ? t.aiBarPassageSame : ""}
                 </span>
                 {inlinePlaced && (
                   <button
@@ -960,6 +968,7 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
         meta={meta}
         bible={w.bible}
         beforeExport={async () => (await w.saver.current?.flush()) ?? true}
+        pendingSuggestions={(w.ai?.proposals ?? []).filter((p) => p.state === "pending" && p.job.status === "succeeded").length}
       />
       <SettingsDialog open={dialog === "settings"} onClose={() => setDialog(null)} />
     </div>

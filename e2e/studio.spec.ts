@@ -282,7 +282,7 @@ test("honesty: Stop always settles to 'Stopped', and an outdated review says so 
   await page.waitForTimeout(1800);
   await page.getByRole("tab", { name: "Review" }).click();
   await expect(page.getByText(/Outdated — the text changed · 1 to re-check/)).toBeVisible();
-  await expect(page.getByText(/0 open findings · 1 outdated/)).toBeVisible();
+  await expect(page.getByText(/0 open findings · 1 to re-check/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Agree" })).toHaveCount(0);
 });
 
@@ -333,4 +333,17 @@ test("honesty: the inline suggestion is still drawn after visiting another tab",
   await page.getByRole("tab", { name: "Manuscript" }).click();
   await expect(page.getByRole("region", { name: "AI suggestion" })).toContainText("3 of 3 changes selected");
   await expect(page.locator(".np-prose .np-sg-ins")).toHaveCount(3);
+});
+
+test("phone: when a revision arrives the AI sheet closes so the apply bar and inline changes are visible", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fresh(page);
+  await openSample(page);
+  await page.locator(".np-prose p").nth(1).click({ clickCount: 3 });
+  await page.getByRole("button", { name: "AI suggestions", exact: true }).click();
+  await page.getByRole("button", { name: "Revise selection" }).click();
+  const bar = page.getByRole("region", { name: "AI suggestion" });
+  await expect(bar.getByRole("button", { name: "Accept all" })).toBeInViewport();
+  await expect(page.locator(".np-right")).not.toBeInViewport();
+  await expect(page.locator(".np-prose .np-sg-ins").first()).toBeVisible();
 });

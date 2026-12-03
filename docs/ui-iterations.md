@@ -103,3 +103,33 @@ Changes for iteration 5 (all E2E-guarded where behavioural):
   (44×32 px) with stronger borders.
 - Change numbers are 12 px filled badges; deletions keep the ink colour; editor focus ring removed (the
   caret shows focus); header actions show text labels from 1280 px; phone save status "Saved locally".
+
+## Iteration 5 — 2026-12-03 (commit a04b230), captured as `artifacts/ui/iter-6`
+
+| | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 | Q8 | Q9 | Mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Critic A | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3.11 |
+| Critic B | 4 | 3 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3.22 |
+| **Lower** | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | **3.11** (+0.33 vs iter 4; +0.11 vs best of last three) |
+
+Still a **plateau** by rule 7 (best of the last three was 3.00; +0.11 < 0.2). Honesty went from 2 to 3 for both
+critics; the structural change itself (inline changes) raised Q1 to 4.
+
+Honesty defects confirmed in round 5 and fixed afterwards (commit after a04b230; E2E 15/15):
+- On phones the AI sheet covered the bar that applies a new suggestion → the sheet closes when a suggestion
+  is placed (new E2E "phone: … the AI sheet closes …").
+- Review summary "0 of 3 chapters reviewed" beside "Reviewed Dec 3" → "0 of 3 chapters reviewed and up to
+  date · 0 open findings · 1 to re-check".
+- Bar after edits elsewhere in the chapter: now says "(other text changed since; this passage is still as it
+  was)" — the passage is re-located against the current text before it is drawn or applied.
+- Export says that pending AI suggestions are not included; the empty-chapter notice is an inline warning
+  with an icon instead of a box that looked like a control.
+- Empty AI panel hint pointed at "actions next to the text" → names the real buttons.
+- Quota message says Anna does not report the remaining amount or reset time to the app.
+- Same save wording on desktop and phone ("Saved in this browser" / "Saved in browser").
+- Reduced-motion progress dashes at full colour (critic measured 2.85:1).
+
+Not done (structural or taste, left for real-user feedback): two-pane History with preview/restore, a
+dismissible sample banner and calmer chrome, labelled phone header/structure icons via a "More" menu,
+one status-chip system across review and bible, the bible "Used in ch." chip for thread-only entries,
+3 type sizes. No real-user test has been run.
