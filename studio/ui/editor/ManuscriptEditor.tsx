@@ -27,7 +27,8 @@ export interface EditorApi {
   selection(): SelectionInfo;
   /** Apply accepted changes for a range that starts at `startOffset` in the current text. One undo step. */
   applyChanges(startOffset: number, segments: DiffSegment[], accepted: ReadonlySet<number>): boolean;
-  insertAt(offset: number, text: string): void;
+  /** Insert a continuation at `offset`; `lead` is the separator from continuationLead(). One undo step. */
+  insertAt(offset: number, text: string, lead?: string): void;
   rangeHasMarks(startOffset: number, endOffset: number): boolean;
   selectOffsets(start: number, end: number, flash?: boolean): void;
   setFind(query: string, current?: number): FindState;
@@ -164,11 +165,11 @@ export const ManuscriptEditor = forwardRef<EditorApi, Props>(function Manuscript
         editor.view.dispatch(tr.scrollIntoView());
         return true;
       },
-      insertAt: (offset, text) => {
+      insertAt: (offset, text, lead = "") => {
         if (!editor) return;
         const idx = buildTextIndex(editor.state.doc);
         const tr = closeHistory(editor.state.tr);
-        insertProse(tr, idx, offset, text);
+        insertProse(tr, idx, offset, text, lead);
         closeHistory(tr);
         editor.view.dispatch(tr.scrollIntoView());
       },

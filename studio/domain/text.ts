@@ -225,3 +225,17 @@ export function quoteExists(haystack: string, quote: string): boolean {
   if (q.length < 2) return false;
   return normalizeForQuote(haystack).includes(q);
 }
+
+/**
+ * The separator to put before an AI continuation inserted at `offset` of `text` so it does not run into the
+ * previous word ("air.She"). English gets a space after a non-space character; Japanese gets none. Multi-
+ * paragraph continuations start a new paragraph and need no separator.
+ */
+export function continuationLead(text: string, offset: number, continuation: string, language: "ja" | "en"): string {
+  const clean = continuation.replace(/\n{2,}/g, "\n").trim();
+  if (language !== "en" || !clean || clean.includes("\n")) return "";
+  const prev = text.slice(0, offset).slice(-1);
+  if (!prev || /\s/.test(prev)) return "";
+  if (/^[,.;:!?)\]}'"’”…-]/.test(clean)) return "";
+  return " ";
+}

@@ -126,15 +126,15 @@ export function applyAcceptedChanges(
 }
 
 /** Insert prose at a text offset. Multiple paragraphs become real paragraphs. */
-export function insertProse(tr: Transaction, index: TextIndex, offset: number, text: string): void {
+export function insertProse(tr: Transaction, index: TextIndex, offset: number, text: string, lead = ""): void {
   const pos = index.posAt(offset);
   const clean = text.replace(/\n{2,}/g, "\n").trim();
   if (!clean.includes("\n") && !/\*[^*\n]+\*/.test(clean)) {
-    tr.insertText(clean, pos);
+    tr.insertText(lead + clean, pos);
     return;
   }
   if (!clean.includes("\n")) {
-    tr.replace(pos, pos, new Slice(Fragment.from(inlineNodes(tr.doc.type.schema, clean)), 0, 0));
+    tr.replace(pos, pos, new Slice(Fragment.from(inlineNodes(tr.doc.type.schema, lead + clean)), 0, 0));
     return;
   }
   // Start a new paragraph at the cursor, then the proposal's paragraphs.

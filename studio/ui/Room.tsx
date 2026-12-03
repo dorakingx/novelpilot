@@ -30,7 +30,7 @@ import { finishJob, locateTarget, makeTarget, patchProposal, recordProposal, rec
 import { useWork } from "../app/useWork";
 import { useBackgroundReview } from "../app/useBackgroundReview";
 import { addChapter } from "../domain/project";
-import { docStats, docToPlainText, newId } from "../domain/text";
+import { continuationLead, docStats, docToPlainText, newId } from "../domain/text";
 import type { AiProposal, BibleEntry, Id, ManuscriptDoc, ReviewRun } from "../domain/types";
 import { AiPanel, composeForAccept } from "./AiPanel";
 import { changeIds, diffSegments } from "../domain/diff";
@@ -275,7 +275,8 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
       let partial = false;
       let applied = true;
       if (p.kind === "continue") {
-        ed.insertAt(loc.start, p.proposedText);
+        const current = ed.getText();
+        ed.insertAt(loc.start, p.proposedText, continuationLead(current, loc.start, p.proposedText ?? "", meta.language));
       } else {
         const c = composeForAccept(p, meta.language, accepted);
         partial = c.partial;
@@ -483,7 +484,10 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
         start: loc!.start,
         length: loc!.end - loc!.start,
         segments: focusedSegments,
-        text: focused.kind === "continue" ? focused.proposedText : undefined,
+        text:
+          focused.kind === "continue"
+            ? continuationLead(ed.getText(), loc!.start, focused.proposedText ?? "", meta?.language ?? "ja") + (focused.proposedText ?? "")
+            : undefined,
         accepted: focusedAccepted,
       });
     if (!placed) {
