@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ArrowDown, ArrowUp, Check, Circle, CircleDashed, FileDown, History, Lock, PenLine, Plus, RotateCcw, ScanSearch, Trash2, Undo2, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Check, CheckCheck, Circle, CircleDashed, FileDown, History, Lock, PenLine, Plus, RotateCcw, ScanSearch, Trash2, Undo2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { addChapter, moveChapter, newBibleEntry, removeChapterFromOrder } from "../domain/project";
 import { docToPlainText } from "../domain/text";
@@ -188,6 +188,7 @@ export function BibleView({
 }) {
   const { t } = useStudio();
   const [kind, setKind] = useState<BibleKind | "all">("all");
+  const [editing, setEditing] = useState<Id | null>(null);
   const list = bible.entries.filter((e) => kind === "all" || e.kind === kind);
   const refs = chapterId ? meta.chapters[chapterId]?.bibleRefs ?? [] : [];
   const chapterNo = chapterId ? meta.chapterOrder.indexOf(chapterId) + 1 : 0;
@@ -225,7 +226,27 @@ export function BibleView({
             ))}
           </nav>
           <ul className="np-list">
-            {list.map((e) => (
+            {list.map((e) =>
+              editing !== e.id ? (
+                <li key={e.id} className="np-entry np-bible-card">
+                  <div className="np-bible-row">
+                    <span className="np-chip">{t.bibleKinds[e.kind]}</span>
+                    <strong className="name">{e.name}</strong>
+                    {e.locked && (
+                      <span className="np-chip ok">
+                        <Lock aria-hidden="true" /> {t.origins.author}
+                      </span>
+                    )}
+                    {!e.locked && e.origin !== "author" && <span className="np-chip accent">{t.origins[e.origin]}</span>}
+                    {chapterId && refs.includes(e.id) && <span className="np-chip info">{t.usedInChapter} ({chapterNo})</span>}
+                    <span style={{ flex: 1 }} />
+                    <button className="np-btn small quiet" onClick={() => setEditing(e.id)} aria-label={`${t.edit}: ${e.name}`}>
+                      <PenLine /> {t.edit}
+                    </button>
+                  </div>
+                  {e.summary && <p className="summary">{e.summary}</p>}
+                </li>
+              ) : (
               <li key={e.id} className="np-entry">
                 <h3>
                   <span className="np-chip">{t.bibleKinds[e.kind]}</span>
@@ -278,6 +299,10 @@ export function BibleView({
                       {t.usedInChapter} ({chapterNo})
                     </label>
                   )}
+                  <span style={{ flex: 1 }} />
+                  <button className="np-btn small primary" onClick={() => setEditing(null)}>
+                    <Check /> {t.done}
+                  </button>
                   {e.kind === "thread" && chapterId && (
                     <span style={{ display: "inline-flex", gap: 4 }}>
                       {(["setup", "mention", "payoff"] as ThreadBeat[]).map((beat) => (
@@ -299,7 +324,8 @@ export function BibleView({
                   )}
                 </div>
               </li>
-            ))}
+              )
+            )}
           </ul>
         </div>
         <ThreadTable meta={meta} bible={bible} />
@@ -462,9 +488,11 @@ export function ReviewView({
                     </span>
                   )}
                   <span style={{ flex: 1 }} />
-                  <button className="np-btn small quiet" disabled={!aiAvailable || run?.status === "running"} onClick={() => onRun(cid)}>
-                    <ScanSearch /> {t.aiReview}
-                  </button>
+                  {!outdated && (
+                    <button className="np-btn small quiet" disabled={!aiAvailable || run?.status === "running"} onClick={() => onRun(cid)}>
+                      <ScanSearch /> {t.aiReview}
+                    </button>
+                  )}
                 </h3>
                 {run && run.status !== "running" && (
                   <p style={{ fontSize: 12.5 }}>
@@ -475,8 +503,13 @@ export function ReviewView({
                 {run?.error && <p>{t.errors[run.error.code] ?? run.error.message}</p>}
                 {run && run.droppedUnverifiable > 0 && <p style={{ fontSize: 12.5 }}>{t.reviewDropped(run.droppedUnverifiable)}</p>}
                 {run?.coverage && run.coverage.reviewed < run.coverage.total && <p style={{ fontSize: 12.5 }}>{t.reviewCoverage(run.coverage.reviewed, run.coverage.total)}</p>}
+                {outdated && (
+                  <button className="np-btn small primary" style={{ alignSelf: "flex-start" }} disabled={!aiAvailable} onClick={() => onRun(cid)}>
+                    <ScanSearch /> {t.reReview}
+                  </button>
+                )}
                 {run?.findings.map((f) => (
-                  <div key={f.id} className="np-entry np-finding" style={{ background: "var(--np-bg)" }}>
+                  <div key={f.id} className={`np-entry np-finding${outdated ? " outdated" : ""}`} style={{ background: "var(--np-bg)" }}>
                     <h3 style={{ fontSize: 14 }}>
                       <span className={`np-chip ${f.kind === "contradiction" ? "bad" : f.kind === "check" ? "warn" : f.kind === "thread" ? "accent" : "info"}`}>{t.findingKinds[f.kind]}</span>
                       <span className="np-chip">{t.findingStates[f.state]}</span>
@@ -494,10 +527,10 @@ export function ReviewView({
                         {t.jumpTo}
                       </button>
                       {(["accepted", "dismissed", "resolved", "open"] as FindingState[])
-                        .filter((s) => s !== f.state)
+                        .filter((s) => s !== f.state && (!outdated || s === "dismissed" || s === "resolved"))
                         .map((s) => (
                           <button key={s} className="np-btn small quiet" onClick={() => onSetState(run.id, f.id, s)}>
-                            {s === "dismissed" ? <X /> : s === "open" ? <RotateCcw /> : <Check />} {t.findingActions[s]}
+                            {s === "dismissed" ? <X /> : s === "open" ? <RotateCcw /> : s === "resolved" ? <CheckCheck /> : <Check />} {t.findingActions[s]}
                           </button>
                         ))}
                     </div>
@@ -521,9 +554,11 @@ function ReviewStrip({ meta, reviews }: { meta: ProjectMeta; reviews: ReviewRun[
     return { cid, kind, open: run?.findings.filter((f) => f.state === "open").length ?? 0 };
   });
   const done = cells.filter((c) => c.kind === "ok" || c.kind === "findings").length;
-  const open = cells.reduce((n, c) => n + c.open, 0);
+  const stale = cells.filter((c) => c.kind === "stale").length;
+  const open = cells.filter((c) => c.kind !== "stale").reduce((n, c) => n + c.open, 0);
+  const label = t.reviewSummary(done, cells.length, open) + (stale ? t.reviewSummaryStale(stale) : "");
   return (
-    <div className="np-strip" role="img" aria-label={t.reviewSummary(done, cells.length, open)}>
+    <div className="np-strip" role="img" aria-label={label}>
       <div className="np-strip-cells" aria-hidden="true">
         {cells.map((c, i) => (
           <span key={c.cid} className={`np-cell ${c.kind}`} title={`${i + 1}. ${meta.chapters[c.cid].title}`}>
@@ -531,7 +566,7 @@ function ReviewStrip({ meta, reviews }: { meta: ProjectMeta; reviews: ReviewRun[
           </span>
         ))}
       </div>
-      <span>{t.reviewSummary(done, cells.length, open)}</span>
+      <span>{label}</span>
     </div>
   );
 }
@@ -625,7 +660,7 @@ export function HistoryDialog({
         </button>
       </div>
       <p style={{ fontSize: 12.5, color: "var(--np-ink-2)" }}>{t.historyPolicy}</p>
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.4fr)", gap: 12 }}>
+      <div className="np-history-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.4fr)", gap: 12 }}>
         <ol className="np-list" style={{ maxHeight: "50vh", overflow: "auto" }}>
           {history.map((h) => (
             <li key={h.id}>
@@ -717,7 +752,9 @@ export function ExportDialog({
         <p>{t.loading}</p>
       ) : (
         <>
-          {sel && sel.skippedEmpty.length > 0 && <div className="np-banner warn">{t.exportSkipped(sel.skippedEmpty.length)}</div>}
+          {sel && sel.skippedEmpty.length > 0 && (
+            <div className="np-banner warn">{t.emptyChaptersNamed(sel.skippedEmpty.map((id) => `${meta.chapterOrder.indexOf(id) + 1}. ${meta.chapters[id].title}`).join(", "))}</div>
+          )}
           <div className="np-actions-list">
             <button className="np-btn" onClick={() => void run("txt")}>
               <FileDown /> {t.exportTxt}

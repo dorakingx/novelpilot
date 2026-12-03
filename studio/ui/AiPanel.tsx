@@ -95,7 +95,7 @@ export function AiPanel(props: AiPanelProps) {
                 {t.aiNeedsSelection}
               </span>
             )}
-            <button className="np-btn" onClick={props.onReview} disabled={running || latestReview?.status === "running"}>
+            <button className="np-btn" onClick={props.onReview} disabled={latestReview?.status === "running"}>
               <ScanSearch /> {t.aiReview}
             </button>
           </div>
@@ -118,7 +118,7 @@ export function AiPanel(props: AiPanelProps) {
 
       <div aria-live="polite" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {visible.length === 0 && !disabled && <p style={{ fontSize: 13.5, color: "var(--np-ink-2)" }}>{t.aiEmpty}</p>}
-        {visible.map((p) => (
+        {visible.slice(0, 2).map((p) => (
           <ProposalCard
             key={p.id}
             p={p}
@@ -136,6 +136,29 @@ export function AiPanel(props: AiPanelProps) {
             onUndo={props.onUndo}
           />
         ))}
+        {visible.length > 2 && (
+          <details className="np-fold">
+            <summary>{t.earlier(visible.length - 2)}</summary>
+        {visible.slice(2).map((p) => (
+          <ProposalCard
+            key={p.id}
+            p={p}
+            chapterLabel={chapterLabel(p.target.chapterId)}
+            otherChapter={p.target.chapterId !== props.chapterId}
+            streaming={props.streaming[p.id]}
+            stale={p.target.chapterId === props.chapterId && p.target.baseRevisionId !== props.headRevisionId}
+            canUndo={Boolean(props.canUndo[p.id])}
+            language={language}
+            uiLang={lang}
+            onCancel={props.onCancel}
+            onAccept={props.onAccept}
+            onDismiss={props.onDismiss}
+            onRetry={props.onRetry}
+            onUndo={props.onUndo}
+          />
+        ))}
+          </details>
+        )}
       </div>
     </div>
   );
@@ -206,6 +229,32 @@ function DiffView({ segments, accepted, toggle, label }: { segments: DiffSegment
   );
 }
 
+/** Large, touch-friendly list of the same changes: "1  stood → hung  ✓". */
+function ChangeChips({ segments, accepted, toggle }: { segments: DiffSegment[]; accepted: Set<number>; toggle(id: number): void }) {
+  const changes = segments.filter((s): s is Extract<DiffSegment, { kind: "change" }> => s.kind === "change");
+  if (changes.length < 2) return null;
+  return (
+    <ul className="np-change-list">
+      {changes.map((c, i) => {
+        const on = accepted.has(c.id);
+        return (
+          <li key={c.id}>
+            <button type="button" className={`np-change${on ? " on" : ""}`} aria-pressed={on} onClick={() => toggle(c.id)}>
+              <span className="n">{i + 1}</span>
+              <span className="what">
+                {c.removed && <del>{c.removed.trim() || "␣"}</del>}
+                {c.removed && c.added && " → "}
+                {c.added && <ins>{c.added.trim() || "␣"}</ins>}
+              </span>
+              <span className="state" aria-hidden="true">{on ? "✓" : "—"}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function ProposalCard({
   p,
   chapterLabel,
@@ -243,7 +292,7 @@ function ProposalCard({
     setAccepted(new Set(ids));
   }
   const status = p.job.status;
-  const title = `${p.kind === "continue" ? t.aiContinue : t.aiRevise} · ${t.aiProposalFor(chapterLabel)}`;
+  const title = `${p.kind === "continue" ? t.aiContinue : t.aiRevise}${otherChapter ? ` · ${chapterLabel}` : ""}`;
   const toggle = (id: number) =>
     setAccepted((s) => {
       const n = new Set(s);
@@ -267,7 +316,6 @@ function ProposalCard({
       </header>
       <span className="np-meta">
         {formatDate(p.createdAt, uiLang)}
-        {p.job.model ? ` · ${p.job.model}` : ""}
         {stale && p.state === "pending" && status === "succeeded" ? ` · ${t.aiStale}` : ""}
       </span>
       {(status === "running" || status === "cancel-requested") && (
@@ -287,12 +335,14 @@ function ProposalCard({
       )}
       {(status === "failed" || status === "unknown" || status === "cancelled") && (
         <>
-          {p.job.error && <p style={{ fontSize: 13.5 }}>{t.errors[p.job.error.code] ?? p.job.error.message}</p>}
+          {p.job.error && <p style={{ fontSize: 13.5 }}>{p.job.error.code === "cancelled" ? t.textUnchanged : t.errors[p.job.error.code] ?? p.job.error.message}</p>}
           {p.job.error?.code === "quota" && <p style={{ fontSize: 12.5, color: "var(--np-ink-2)" }}>{t.aiQuotaHelp}</p>}
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <button className={`np-btn small${p.job.error?.code === "quota" || p.job.error?.code === "auth" ? " quiet" : ""}`} onClick={() => onRetry(p)}>
-              <RotateCcw /> {t.aiRetry}
-            </button>
+            {p.job.error?.code !== "quota" && p.job.error?.code !== "auth" && (
+              <button className="np-btn small" onClick={() => onRetry(p)}>
+                <RotateCcw /> {t.aiRetry}
+              </button>
+            )}
             <button className="np-btn small quiet" onClick={() => onDismiss(p)}>
               <X /> {t.aiDismiss}
             </button>
@@ -308,6 +358,7 @@ function ProposalCard({
                 {ids.length > 1 ? ` · ${t.tapToExclude}` : ""}
               </span>
               <DiffView segments={segments} accepted={accepted} toggle={toggle} label={title} />
+              <ChangeChips segments={segments} accepted={accepted} toggle={toggle} />
             </>
           ) : (
             <div className="np-diff">

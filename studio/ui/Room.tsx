@@ -607,7 +607,7 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
               <button className="np-btn quiet icon small" onClick={() => { setFindOpen((v) => !v); setTimeout(() => document.getElementById("np-find")?.focus(), 0); }} aria-label={t.findInChapter} aria-pressed={findOpen} title={`${t.findInChapter} (⌘F)`}>
                 <Search />
               </button>
-              <button className="np-btn quiet icon small" onClick={() => { const f = left || right; setLeft(!f); setRight(!f); }} aria-label={left || right ? t.focusMode : t.exitFocus} title={`${left || right ? t.focusMode : t.exitFocus} (⌘.)`}>
+              <button className="np-btn quiet icon small hide-phone" onClick={() => { const f = left || right; setLeft(!f); setRight(!f); }} aria-label={left || right ? t.focusMode : t.exitFocus} title={`${left || right ? t.focusMode : t.exitFocus} (⌘.)`}>
                 {left || right ? <Maximize2 /> : <Minimize2 />}
               </button>
               <span className="np-count" aria-live="off">

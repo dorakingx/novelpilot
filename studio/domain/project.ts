@@ -55,7 +55,7 @@ export function createProjectMeta(input: {
     archivedAt: null,
     chapterOrder: chapters.map((c) => c.id),
     chapters: Object.fromEntries(chapters.map((c) => [c.id, c])),
-    cover: coverFor(id),
+    cover: coverFor(input.title.trim() || id),
     sample: Boolean(input.sample),
   };
 }

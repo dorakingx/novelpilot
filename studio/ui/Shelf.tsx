@@ -176,6 +176,7 @@ export function Shelf({ onOpen }: { onOpen(projectId: string): void }) {
               </div>
             </section>
           )}
+          {((works ?? []).length > 1 || query || showArchived) && (
           <section aria-label={t.shelf}>
             <div className="np-grid">
               {visible.map((w) => (
@@ -217,6 +218,9 @@ export function Shelf({ onOpen }: { onOpen(projectId: string): void }) {
                 </article>
               ))}
             </div>
+          </section>
+          )}
+          <section aria-label={t.archived}>
             {archivedCount > 0 && (
               <p style={{ marginTop: 16 }}>
                 <button className="np-btn small quiet" onClick={() => setShowArchived((v) => !v)} aria-pressed={showArchived}>

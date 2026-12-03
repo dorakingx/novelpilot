@@ -24,3 +24,24 @@ chapter, "1 open" chip, time instead of hash; verb buttons (Accept / Dismiss / M
 history; dialogs centred (bottom sheet with grabber on phones); drawers with close buttons and Esc; phone
 header on one row with a "Saved" word; bible "All"/"Type" labels and scrollable chips; notes-like fields in
 bible/structure; labelled shelf and structure actions; Sample chip contrast; scene-break icon.
+
+## Iteration 2 — 2026-12-03 (commit ef2fa58)
+
+| | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 | Q8 | Q9 | Mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Critic A | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | 3.00 |
+| Critic B | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | 3.00 |
+| **Lower** | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | **3.00** (+0.44) |
+
+Top defects: outdated review looked current and kept Accept; summary contradicted the row; AI panel card
+overflowed at 1440; history sheet narrow and truncated at 390; tiny per-change toggles; progress bar looked
+like measured progress under reduced motion; "Ask again" offered when the allowance is gone; same icon for
+Accept and Mark resolved; bible as always-open forms; phone tabs/toolbar clipped; placeholder contrast.
+
+Changes for iteration 3: outdated findings faded with only Dismiss / Mark resolved and a primary "Review
+again"; summary counts current vs outdated; card overflow fixed; full-width history sheet, single column on
+phones; 44 px change rows under each diff ("1 stood → hung ✓"); striped indeterminate bar under reduced
+motion; no retry for quota/auth; "Stopped. Your text is unchanged."; older suggestions folded under
+"Earlier"; shorter card headers; distinct icons; read-first bible cards with Edit/Done; phone tabs fit,
+focus button hidden on phones; placeholder colour; export names the empty chapters; shelf shows the hero
+only when there is one work; cover colour derived from the title.
