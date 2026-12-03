@@ -12,7 +12,7 @@ real-user validation.
 | Brief & rules | done | `SPEC.md` (scope and A01–A15 from the owner's request) |
 | Design | done | `docs/architecture.md` (layers, storage keys, proposal rules, Anna decisions) |
 | Build | core done | web studio working end to end; Anna bundle + Executa built and validated locally |
-| Verify / QA | in progress | independent review (8 major findings, all fixed with regression tests), E2E 9/9 incl. axe and 100k perf, AI eval on Anna (17/20; review pass^3 5/6) — see `docs/ai-eval.md`. UI quality loop not run yet |
+| Verify / QA | in progress | independent review (8 major findings, all fixed with regression tests), E2E 9/9 incl. axe and 100k perf, AI eval on Anna (17/20; review pass^3 5/6) — see `docs/ai-eval.md`. UI quality loop: 2.56 → 3.00 → 3.00 (plateau; `docs/ui-iterations.md`) |
 | Release prep | not started | nothing pushed, deployed or submitted |
 
 ## Baseline (previous version, `main` @ 56722ab, reproduced 2026-12-02)
@@ -81,7 +81,7 @@ cd anna && npm install && npx anna-app validate --strict
 ## Known gaps / next
 
 1. Bundled Executa on real Anna (needs a private working draft via `anna-app apps push`) and a check of the host save dialog in a normal browser.
-2. UI quality loop (independent critique rounds); physical-keyboard IME check; printed PDF check.
+2. UI: plateau at 3.00/5 (AI critics). Next structural step: AI changes shown inside the manuscript; richer History. Physical-keyboard IME check; printed PDF check.
 3. UI polish seen on phone width: header actions wrap onto a second row; "Partially accepted" label.
 4. AI quality: see `docs/ai-eval.md` (Japanese review over-flags; 'no changes' revise state).
 5. Structure-level AI (outline suggestions) and bible extraction from text — not implemented.
