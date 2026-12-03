@@ -12,7 +12,7 @@ real-user validation.
 | Brief & rules | done | `SPEC.md` (scope and A01–A15 from the owner's request) |
 | Design | done | `docs/architecture.md` (layers, storage keys, proposal rules, Anna decisions) |
 | Build | core done | web studio working end to end; Anna bundle + Executa built and validated locally |
-| Verify / QA | in progress | independent review (8 major findings, all fixed with regression tests), E2E 9/9 incl. axe and 100k perf, AI eval on Anna (17/20; review pass^3 5/6) — see `docs/ai-eval.md`. UI quality loop: 2.56 → 3.00 → 3.00 (plateau; `docs/ui-iterations.md`) |
+| Verify / QA | in progress | independent review (8 major findings, all fixed with regression tests), E2E 9/9 incl. axe and 100k perf, AI eval on Anna (17/20; review pass^3 5/6) — see `docs/ai-eval.md`. UI quality loop: 2.56 → 3.00 → 3.00 → (inline track changes, D5 A) 2.78 → 3.11 (plateau; `docs/ui-iterations.md`); E2E 15/15 |
 | Release prep | not started | nothing pushed, deployed or submitted |
 
 ## Baseline (previous version, `main` @ 56722ab, reproduced 2026-12-02)
