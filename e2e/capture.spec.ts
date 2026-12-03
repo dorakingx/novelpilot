@@ -40,8 +40,18 @@ for (const [w, h] of [[1440, 900], [390, 844]] as const) {
       await p2.click({ clickCount: 3 });
       if (w < 1080) await page.getByRole("button", { name: "AI suggestions" }).click();
       await page.getByRole("button", { name: "Revise selection" }).click();
-      await expect(page.getByRole("button", { name: "Accept all" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Accept all" }).first()).toBeVisible();
       await shot("04-ai-diff");
+      if (w < 1080) {
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("region", { name: "AI suggestion" })).toBeVisible();
+        await shot("04c-inline");
+        await page.getByRole("button", { name: "AI suggestions" }).click();
+      } else {
+        await page.getByRole("button", { name: "AI suggestions" }).click(); // close the panel: manuscript + bar only
+        await shot("04c-inline");
+        await page.getByRole("button", { name: "AI suggestions" }).click();
+      }
       await page.getByLabel("What you want (optional)").fill("#fail-quota");
       await page.getByRole("button", { name: "Continue writing" }).first().click();
       await expect(page.getByText("Not enough AI allowance left")).toBeVisible();

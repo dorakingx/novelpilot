@@ -19,6 +19,8 @@ import {
   Asterisk,
   Undo2,
   X,
+  Check,
+  Sparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { generateContinuation, generateReview, generateRevision } from "../ai/jobs";
@@ -31,6 +33,7 @@ import { addChapter } from "../domain/project";
 import { docStats, docToPlainText, newId } from "../domain/text";
 import type { AiProposal, BibleEntry, Id, ManuscriptDoc, ReviewRun } from "../domain/types";
 import { AiPanel, composeForAccept } from "./AiPanel";
+import { changeIds, diffSegments } from "../domain/diff";
 import { loadResume, saveResume, useStudio } from "./context";
 import { ManuscriptEditor, type EditorApi } from "./editor/ManuscriptEditor";
 import { formatCount } from "./i18n";
@@ -59,6 +62,9 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
   const [findState, setFindState] = useState({ current: 0, total: 0 });
   const [notice, setNotice] = useState<string | null>(null);
   const [undoable, setUndoable] = useState<Record<string, string>>({}); // proposalId -> doc JSON right after apply
+  // Which numbered changes of each suggestion are included (shared by the inline marks and the panel).
+  const [acceptedMap, setAcceptedMap] = useState<Record<string, number[]>>({});
+  const [inlinePlaced, setInlinePlaced] = useState(true);
   const [pendingApply, setPendingApply] = useState<{ p: AiProposal; accepted: ReadonlySet<number> | null } | null>(null);
   const [liveCounts, setLiveCounts] = useState<{ key: string; characters: number; words: number } | null>(null);
   const countTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -159,6 +165,8 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
       w.setAi((s) => (s ? { ...s, proposals: [proposal, ...s.proposals] } : s));
       const ctrl = new AbortController();
       track(proposal.id, ctrl);
+      // the request is pinned to its text; drop the selection highlight so the inline marks read clearly
+      if (kind === "revise") editor.current?.selectOffsets(sel.endOffset, sel.endOffset);
       const onToken = (tx: string) => setStreaming((m) => ({ ...m, [proposal.id]: tx }));
       let finished: AiProposal;
       try {
@@ -424,6 +432,61 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
     },
     [chapterId, switchChapter, t]
   );
+
+  // ------------------------------------------------------------ inline suggestion (track-changes view)
+
+  const focused = useMemo(
+    () =>
+      (w.ai?.proposals ?? []).find(
+        (p) => p.target.chapterId === chapterId && p.state === "pending" && p.job.status === "succeeded" && Boolean(p.proposedText)
+      ) ?? null,
+    [w.ai, chapterId]
+  );
+  const focusedSegments = useMemo(
+    () => (focused && focused.kind === "revise" && meta ? diffSegments(focused.target.sourceText, focused.proposedText ?? "", meta.language) : []),
+    [focused, meta]
+  );
+  const focusedIds = useMemo(() => changeIds(focusedSegments), [focusedSegments]);
+  const focusedAccepted = focused ? acceptedMap[focused.id] ?? focusedIds : [];
+
+  const toggleChange = useCallback(
+    (proposalId: string, changeId: number) => {
+      setAcceptedMap((m) => {
+        const p = w.ai?.proposals.find((x) => x.id === proposalId);
+        const all = p && p.kind === "revise" && meta ? changeIds(diffSegments(p.target.sourceText, p.proposedText ?? "", meta.language)) : [];
+        const cur = new Set(m[proposalId] ?? all);
+        if (cur.has(changeId)) cur.delete(changeId);
+        else cur.add(changeId);
+        return { ...m, [proposalId]: [...cur] };
+      });
+    },
+    [w.ai, meta]
+  );
+
+  useEffect(() => {
+    const ed = editor.current;
+    if (!ed?.editor()) return;
+    if (!focused) {
+      ed.showSuggestion(null);
+      return;
+    }
+    const loc = locateTarget(focused, ed.getText());
+    const placed =
+      Boolean(loc) &&
+      ed.showSuggestion({
+        id: focused.id,
+        kind: focused.kind,
+        start: loc!.start,
+        length: loc!.end - loc!.start,
+        segments: focusedSegments,
+        text: focused.kind === "continue" ? focused.proposedText : undefined,
+        accepted: focusedAccepted,
+      });
+    if (!placed) ed.showSuggestion(null);
+    const id = setTimeout(() => setInlinePlaced(placed), 0);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focused?.id, focusedAccepted.join(","), w.chapter?.key]);
 
   // ------------------------------------------------------------ keyboard
 
@@ -751,10 +814,40 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
                       dropStaleUndo(doc);
                     }}
                     onSelectionChange={setHasSelection}
+                    onToggleChange={(cid) => focused && toggleChange(focused.id, cid)}
                   />
                 )}
               </div>
             </div>
+            {focused && (
+              <div className="np-acceptbar" role="region" aria-label={t.aiBarLabel}>
+                <Sparkles aria-hidden="true" />
+                <span className="what">
+                  {!inlinePlaced
+                    ? t.aiConflict
+                    : focused.kind === "continue"
+                      ? t.aiBarContinue
+                      : t.aiBarRevise(focusedAccepted.length, focusedIds.length)}
+                </span>
+                {inlinePlaced && (
+                  <button
+                    className="np-btn small primary"
+                    disabled={focused.kind === "revise" && focusedAccepted.length === 0}
+                    onClick={() => void accept(focused, focused.kind === "revise" ? new Set(focusedAccepted) : null)}
+                  >
+                    <Check />{" "}
+                    {focused.kind === "continue"
+                      ? t.aiInsert
+                      : focusedAccepted.length === focusedIds.length
+                        ? t.aiAcceptAll
+                        : t.acceptCount(focusedAccepted.length, focusedIds.length)}
+                  </button>
+                )}
+                <button className="np-btn small" onClick={() => void setProposal(focused.id, (x) => ({ ...x, state: "dismissed" }))}>
+                  <X /> {t.aiDismiss}
+                </button>
+              </div>
+            )}
           </main>
 
           <aside className="np-right" aria-label={t.ai}>
@@ -783,6 +876,8 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
                 onOpenReview={() => setTab("review")}
                 onJump={(q) => void jumpToQuote(chapterId, q)}
                 onClose={() => setRight(false)}
+                acceptedMap={acceptedMap}
+                onToggleChange={toggleChange}
               />
             )}
           </aside>

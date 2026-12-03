@@ -28,6 +28,8 @@ export interface AiPanelProps {
   onOpenReview(): void;
   onJump(quote: string): void;
   onClose?(): void;
+  acceptedMap: Record<string, number[]>;
+  onToggleChange(proposalId: string, changeId: number): void;
 }
 
 export function AiPanel(props: AiPanelProps) {
@@ -134,6 +136,8 @@ export function AiPanel(props: AiPanelProps) {
             onDismiss={props.onDismiss}
             onRetry={props.onRetry}
             onUndo={props.onUndo}
+            acceptedIds={props.acceptedMap[p.id]}
+            onToggleChange={props.onToggleChange}
           />
         ))}
         {visible.length > 2 && (
@@ -155,6 +159,8 @@ export function AiPanel(props: AiPanelProps) {
             onDismiss={props.onDismiss}
             onRetry={props.onRetry}
             onUndo={props.onUndo}
+            acceptedIds={props.acceptedMap[p.id]}
+            onToggleChange={props.onToggleChange}
           />
         ))}
           </details>
@@ -269,7 +275,10 @@ function ProposalCard({
   onDismiss,
   onRetry,
   onUndo,
-}: Pick<AiPanelProps, "onCancel" | "onAccept" | "onDismiss" | "onRetry" | "onUndo"> & {
+  acceptedIds,
+  onToggleChange,
+}: Pick<AiPanelProps, "onCancel" | "onAccept" | "onDismiss" | "onRetry" | "onUndo" | "onToggleChange"> & {
+  acceptedIds?: number[];
   p: AiProposal;
   chapterLabel: string;
   otherChapter: boolean;
@@ -285,21 +294,10 @@ function ProposalCard({
     [p.kind, p.proposedText, p.target.sourceText, language]
   );
   const ids = useMemo(() => changeIds(segments), [segments]);
-  const [accepted, setAccepted] = useState<Set<number>>(() => new Set(ids));
-  const [seenIds, setSeenIds] = useState(ids);
-  if (seenIds !== ids) {
-    setSeenIds(ids);
-    setAccepted(new Set(ids));
-  }
+  const accepted = useMemo(() => new Set(acceptedIds ?? ids), [acceptedIds, ids]);
   const status = p.job.status;
   const title = `${p.kind === "continue" ? t.aiContinue : t.aiRevise}${otherChapter ? ` · ${chapterLabel}` : ""}`;
-  const toggle = (id: number) =>
-    setAccepted((s) => {
-      const n = new Set(s);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
+  const toggle = (id: number) => onToggleChange(p.id, id);
   const copy = () => void navigator.clipboard?.writeText(p.proposedText ?? "").catch(() => undefined);
 
   return (

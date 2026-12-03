@@ -283,3 +283,22 @@ test("honesty: Stop always settles to 'Stopped', and an outdated review says so 
   await expect(page.getByText(/0 open findings · 1 outdated/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Agree" })).toHaveCount(0);
 });
+
+test("inline review: suggestion shows in the manuscript; clicking a change leaves it out; Accept from the bar", async ({ page }) => {
+  await fresh(page);
+  await openSample(page);
+  const p2 = page.locator(".np-prose p").nth(1);
+  await p2.click({ clickCount: 3 });
+  await page.getByRole("button", { name: "Revise selection" }).click();
+  const bar = page.getByRole("region", { name: "AI suggestion" });
+  await expect(bar).toContainText("3 of 3 changes selected");
+  await expect(page.locator(".np-prose .np-sg-ins")).toHaveCount(3);
+  await page.locator(".np-prose .np-sg-ins").nth(1).click(); // leave out change 2 (cold → icy)
+  await expect(bar).toContainText("2 of 3 changes selected");
+  await bar.getByRole("button", { name: /Accept 2 of 3/ }).click();
+  await expect(bar).toHaveCount(0);
+  await expect(p2).toContainText("hung half open");
+  await expect(p2).toContainText("cold, and on the landing");
+  await expect(p2).toContainText("lone sheet");
+  await expect(p2.locator("strong")).toHaveText("three");
+});

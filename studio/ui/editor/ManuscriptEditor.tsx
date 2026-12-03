@@ -8,6 +8,7 @@ import type { DiffSegment } from "../../domain/diff";
 import { sanitizeDoc } from "../../domain/text";
 import type { ManuscriptDoc, WorkLanguage } from "../../domain/types";
 import { manuscriptExtensions, findKey, type FindState } from "./extensions";
+import { suggestionKey, suggestionOverlay, type InlineSuggestion } from "./suggestions";
 import { applyAcceptedChanges, buildTextIndex, insertProse, rangeHasMarks } from "./text-index";
 
 export interface SelectionInfo {
@@ -30,6 +31,8 @@ export interface EditorApi {
   rangeHasMarks(startOffset: number, endOffset: number): boolean;
   selectOffsets(start: number, end: number, flash?: boolean): void;
   setFind(query: string, current?: number): FindState;
+  /** Show (or clear) one AI suggestion inline. Returns false if it could not be placed. */
+  showSuggestion(s: InlineSuggestion | null): boolean;
   undo(): void;
   redo(): void;
   focus(): void;
@@ -47,19 +50,23 @@ interface Props {
   onChange(doc: ManuscriptDoc): void;
   onSelectionChange?(hasSelection: boolean): void;
   initialSelection?: number;
+  /** Click on an inline change: include / exclude it. */
+  onToggleChange?(changeId: number): void;
 }
 
 export const ManuscriptEditor = forwardRef<EditorApi, Props>(function ManuscriptEditor(props, ref) {
   const onChange = useRef(props.onChange);
   const onSel = useRef(props.onSelectionChange);
+  const onToggle = useRef(props.onToggleChange);
   useEffect(() => {
     onChange.current = props.onChange;
     onSel.current = props.onSelectionChange;
+    onToggle.current = props.onToggleChange;
   });
 
   const editor = useEditor(
     {
-      extensions: manuscriptExtensions(props.placeholder),
+      extensions: [...manuscriptExtensions(props.placeholder), suggestionOverlay((id) => onToggle.current?.(id))],
       content: props.initial,
       immediatelyRender: false,
       shouldRerenderOnTransaction: false,
@@ -169,6 +176,16 @@ export const ManuscriptEditor = forwardRef<EditorApi, Props>(function Manuscript
           el?.scrollIntoView({ block: "center" });
         }
         return st;
+      },
+      showSuggestion: (s) => {
+        if (!editor) return false;
+        try {
+          editor.view.dispatch(editor.state.tr.setMeta(suggestionKey, { s }).setMeta("addToHistory", false));
+          return true;
+        } catch {
+          editor.view.dispatch(editor.state.tr.setMeta(suggestionKey, { s: null }).setMeta("addToHistory", false));
+          return false;
+        }
       },
       undo: () => editor?.chain().focus().undo().run(),
       redo: () => editor?.chain().focus().redo().run(),

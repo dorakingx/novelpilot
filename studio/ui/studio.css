@@ -413,3 +413,13 @@
 .np-fold summary { min-height: 36px; }
 @media (max-width: 720px) { .np-topbar .np-search { order: 10; } }
 .np-bible-row .np-btn { margin-left: auto; }
+
+/* inline suggestions (track changes) */
+.np-prose .np-sg-del { background: var(--np-del); text-decoration: line-through; text-decoration-color: var(--np-bad); cursor: pointer; }
+.np-prose .np-sg-del.off { background: none; text-decoration: none; }
+.np-prose .np-sg-ins { background: var(--np-ins); text-decoration: underline; text-decoration-color: var(--np-ok); text-underline-offset: 3px; cursor: pointer; border-radius: 3px; padding: 0 1px; margin-left: 1px; white-space: pre-wrap; }
+.np-prose .np-sg-ins.off { background: none; opacity: .5; text-decoration: line-through; }
+.np-prose .np-sg-n { font: 700 11px var(--np-font-ui); color: var(--np-primary); margin-right: 1px; text-indent: 0; }
+.np-acceptbar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--np-line); background: var(--np-surface); box-shadow: 0 -4px 16px rgb(0 0 0 / 6%); z-index: 5; }
+.np-acceptbar > svg { width: 18px; height: 18px; color: var(--np-primary); flex: none; }
+.np-acceptbar .what { flex: 1 1 220px; font-size: 14px; min-width: 0; }

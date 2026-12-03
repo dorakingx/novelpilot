@@ -9,6 +9,7 @@ import { docToPlainText, sanitizeDoc } from "../domain/text";
 import type { ManuscriptDoc } from "../domain/types";
 import { manuscriptExtensions } from "../ui/editor/extensions";
 import { applyAcceptedChanges, buildTextIndex, insertProse, rangeHasMarks } from "../ui/editor/text-index";
+import { suggestionKey, suggestionOverlay } from "../ui/editor/suggestions";
 
 const schema = getSchema(manuscriptExtensions());
 
@@ -128,4 +129,25 @@ test("insertProse at the end adds paragraphs; rangeHasMarks detects bold", () =>
   const b = i2.text.indexOf("静かに");
   assert.ok(rangeHasMarks(s.doc, i2.posAt(b), i2.posAt(b + 3)));
   assert.ok(!rangeHasMarks(s.doc, i2.posAt(i2.text.indexOf("部屋")), i2.posAt(i2.text.indexOf("部屋") + 2)));
+});
+
+test("inline suggestion overlay: never edits the text, survives edits elsewhere, clears on edits inside", () => {
+  const ext = suggestionOverlay(() => undefined);
+  const plugins = ext.config.addProseMirrorPlugins!.call({} as never) as never[];
+  let s = EditorState.create({ schema, doc: PMNode.fromJSON(schema, sample), plugins });
+  const idx = buildTextIndex(s.doc);
+  const source = "部屋は暗かった。";
+  const start = idx.text.indexOf(source);
+  const segs = diffSegments(source, "部屋は真っ暗だった。", "ja");
+  const before = JSON.stringify(s.doc.toJSON());
+  s = s.apply(s.tr.setMeta(suggestionKey, { s: { id: "p1", kind: "revise", start, length: source.length, segments: segs, accepted: changeIds(segs) } }));
+  assert.equal(JSON.stringify(s.doc.toJSON()), before, "document unchanged");
+  assert.ok(suggestionKey.getState(s)!.deco.find().length >= 2);
+  // edit before the range: overlay kept and moved
+  s = s.apply(s.tr.insertText("X", 2));
+  assert.ok(suggestionKey.getState(s)!.s, "kept after an edit elsewhere");
+  // edit inside the range: overlay cleared
+  const pos = buildTextIndex(s.doc).posAt(buildTextIndex(s.doc).text.indexOf("暗かった"));
+  s = s.apply(s.tr.insertText("Y", pos));
+  assert.equal(suggestionKey.getState(s)!.s, null, "cleared after an edit inside the suggestion");
 });
