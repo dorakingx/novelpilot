@@ -263,3 +263,23 @@ test("count shows the chapter's real length as soon as it opens", async ({ page 
   await openSample(page);
   await expect(page.locator(".np-count")).toHaveText(/^78 words$/);
 });
+
+test("honesty: Stop always settles to 'Stopped', and an outdated review says so in its count", async ({ page }) => {
+  await fresh(page);
+  await openSample(page);
+  await page.getByLabel("What you want (optional)").fill("#slow");
+  await page.getByRole("button", { name: "Continue writing" }).first().click();
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(page.getByText("Stopped. Your text is unchanged.")).toBeVisible({ timeout: 3_000 });
+  await page.getByLabel("What you want (optional)").fill("");
+  await page.getByRole("button", { name: "Review this chapter" }).click();
+  await expect(page.getByRole("button", { name: "Review →" })).toBeVisible();
+  await caretToEnd(page);
+  await page.keyboard.type(" Changed.");
+  await expect(page.locator(".np-save")).toContainText(/Saved/, { timeout: 10_000 });
+  await page.waitForTimeout(1800);
+  await page.getByRole("tab", { name: "Review" }).click();
+  await expect(page.getByText(/1 open \(outdated\)/)).toBeVisible();
+  await expect(page.getByText(/0 open findings · 1 outdated/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Agree" })).toHaveCount(0);
+});

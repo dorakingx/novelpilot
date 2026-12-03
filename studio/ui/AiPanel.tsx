@@ -316,6 +316,7 @@ function ProposalCard({
       </header>
       <span className="np-meta">
         {formatDate(p.createdAt, uiLang)}
+        {p.job.model ? ` · ${p.job.model}` : p.job.adapter ? ` · ${p.job.adapter}` : ""}
         {stale && p.state === "pending" && status === "succeeded" ? ` · ${t.aiStale}` : ""}
       </span>
       {(status === "running" || status === "cancel-requested") && (
@@ -355,7 +356,7 @@ function ProposalCard({
             <>
               <span className="np-meta">
                 {t.aiChangeCount(ids.length)}
-                {ids.length > 1 ? ` · ${t.tapToExclude}` : ""}
+                {ids.length > 1 ? ` · ${t.tapToExclude}` : ""} · {t.formattingKept}
               </span>
               <DiffView segments={segments} accepted={accepted} toggle={toggle} label={title} />
               <ChangeChips segments={segments} accepted={accepted} toggle={toggle} />

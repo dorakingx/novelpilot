@@ -12,7 +12,14 @@ export function createFixtureAdapter() {
     if (p.includes("#fail-quota")) throw new LlmError("quota", "fixture quota");
     if (p.includes("#fail-auth")) throw new LlmError("auth", "fixture auth");
     if (p.includes("#fail-network")) throw new LlmError("network", "fixture network");
-    if (p.includes("#slow")) await new Promise((r) => setTimeout(r, 4000));
+    if (p.includes("#slow"))
+      await new Promise<void>((r, reject) => {
+        const timer = setTimeout(r, 4000);
+        req.signal?.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(new LlmError("cancelled", "cancelled"));
+        });
+      });
     if (req.format === "json") {
       if (p.includes("#bad-json")) return { text: '{"findings": [ {"kind": "check", "quote": ', stopReason: "end" as const };
       const body = p.split(/## (?:本文|Chapter text)\n/)[1] ?? "";

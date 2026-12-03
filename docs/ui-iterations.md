@@ -45,3 +45,27 @@ motion; no retry for quota/auth; "Stopped. Your text is unchanged."; older sugge
 "Earlier"; shorter card headers; distinct icons; read-first bible cards with Edit/Done; phone tabs fit,
 focus button hidden on phones; placeholder colour; export names the empty chapters; shelf shows the hero
 only when there is one work; cover colour derived from the title.
+
+## Iteration 3 — 2026-12-03 (commit 7194890)
+
+| | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 | Q8 | Q9 | Mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Critic A | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3.00 |
+| Critic B | 4 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3.11 |
+| **Lower** | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | **3.00** (±0) |
+
+**Plateau** (rule 7): the lower-of-two mean did not rise by ≥ 0.2 over the best of the last three
+iterations (2.56 → 3.00 → 3.00). Detail polishing stops here.
+
+Honesty/contrast defects confirmed in round 3 were still fixed (required during a plateau), guarded by
+E2E: outdated review count now reads "1 open (outdated)" and the summary "0 open findings · 1 outdated";
+Stop always settles to "Stopped. Your text is unchanged."; suggestion cards name their source/model;
+"Formatting outside the changes is kept"; finding actions are "Agree / Dismiss / Fixed — resolve" and an
+outdated review offers no Agree; outdated findings use a dashed border instead of fading; small targets
+≥ 32 px; phone shelf settings no longer on its own row; "Used in ch. 1". Structure became a compact
+outline (title, POV, status chip, length; synopsis folded).
+
+Remaining below-5 themes both critics repeat (structural, not polish): show AI changes **inside the
+manuscript** (track-changes style) with a sticky Accept bar, especially on phones; a richer History
+(compare against current, restore from preview); a picture of the book's structure (chapter sizes on one
+scale); header actions labelled at desktop width; fewer type sizes. No real-user test has been run.

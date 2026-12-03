@@ -372,7 +372,7 @@
 .np-change .state { font: 700 14px var(--np-font-ui); color: var(--np-ok); }
 .np-change del { background: var(--np-del); color: var(--np-ink); }
 .np-change ins { background: var(--np-ins); text-decoration: underline; text-decoration-color: var(--np-ok); }
-.np-finding.outdated { opacity: .62; }
+.np-finding.outdated { border-style: dashed; border-color: var(--np-warn); }
 .np-bible-card { gap: 4px; }
 .np-bible-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .np-bible-row .name { font-size: 15px; }
@@ -389,3 +389,27 @@
   .np-toolbar .hide-phone { display: none; }
   .np-kinds .np-chapter { width: auto; }
 }
+
+/* structure as compact rows */
+.np-outline li { align-items: center; padding: 8px 12px; }
+.np-outline .np-row-fields { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) 140px 90px; gap: 4px 10px; align-items: center; }
+.np-row-fields .title .np-input { font-weight: 600; font-size: 15.5px; }
+.np-row-fields .len { font-size: 13px; color: var(--np-ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+.np-row-fields .synopsis { grid-column: 1 / -1; padding-left: 6px; }
+.np-row-fields .synopsis summary { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--np-ink-2); font-size: 13.5px; min-height: 28px; line-height: 28px; }
+.np-status { min-height: 32px; padding: 3px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.np-status.done { background: var(--np-ok-soft); color: var(--np-ok); border-color: transparent; }
+.np-status.revising { background: var(--np-primary-soft); color: var(--np-primary); border-color: transparent; }
+.np-status.drafting { background: var(--np-warn-soft); color: var(--np-warn); border-color: transparent; }
+.np-outline .moves { flex-direction: row; }
+@media (max-width: 760px) {
+  .np-outline .np-row-fields { grid-template-columns: minmax(0, 1fr) auto; }
+  .np-row-fields .pov { grid-column: 1; }
+  .np-row-fields .len { grid-column: 2; grid-row: 1; }
+}
+
+/* iteration 4 */
+.np-btn.small { min-height: 32px; }
+.np-fold summary { min-height: 36px; }
+@media (max-width: 720px) { .np-topbar .np-search { order: 10; } }
+.np-bible-row .np-btn { margin-left: auto; }

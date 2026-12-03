@@ -65,21 +65,19 @@ export function StructureView({
                 <span className="num" aria-hidden="true">
                   {i + 1}
                 </span>
-                <div className="fields">
-                  <label className="np-field">
-                    <span>
-                      {t.title}
-                    </span>
+                <div className="fields np-row-fields">
+                  <label className="np-field title">
+                    <span className="sr-only">{t.title}</span>
                     <Blur value={c.title} onCommit={(v) => mutateMeta((m) => ({ ...m, chapters: { ...m.chapters, [id]: { ...m.chapters[id], title: v || m.chapters[id].title } } }))} />
                   </label>
-                  <label className="np-field">
-                    <span>{t.pov}</span>
-                    <Blur value={c.pov} onCommit={(v) => mutateMeta((m) => ({ ...m, chapters: { ...m.chapters, [id]: { ...m.chapters[id], pov: v } } }))} />
+                  <label className="np-field pov">
+                    <span className="sr-only">{t.pov}</span>
+                    <Blur value={c.pov} placeholder={t.pov} onCommit={(v) => mutateMeta((m) => ({ ...m, chapters: { ...m.chapters, [id]: { ...m.chapters[id], pov: v } } }))} />
                   </label>
-                  <label className="np-field">
-                    <span>{t.status}</span>
+                  <label className="np-field status">
+                    <span className="sr-only">{t.status}</span>
                     <select
-                      className="np-select"
+                      className={`np-select np-status ${c.status}`}
                       value={c.status}
                       onChange={(e) => void mutateMeta((m) => ({ ...m, chapters: { ...m.chapters, [id]: { ...m.chapters[id], status: e.target.value as ChapterStatus } } }))}
                     >
@@ -90,14 +88,17 @@ export function StructureView({
                       ))}
                     </select>
                   </label>
-                  <label className="np-field full">
-                    <span>{t.synopsis}</span>
-                    <Blur multiline value={c.synopsis} onCommit={(v) => mutateMeta((m) => ({ ...m, chapters: { ...m.chapters, [id]: { ...m.chapters[id], synopsis: v } } }))} />
-                  </label>
-                  <span className="full" style={{ fontSize: 12.5, color: "var(--np-ink-2)" }}>
+                  <span className="len">
                     {meta.language === "ja" ? `${formatCount(c.stats.characters, lang)} ${t.characters}` : `${formatCount(c.stats.words, lang)} ${t.words}`}
-                    {bible.needsCheck.includes(id) && <span className="np-chip warn" style={{ marginLeft: 8 }}>⚑ {t.needsCheck}</span>}
                   </span>
+                  <details className="np-fold synopsis">
+                    <summary>{c.synopsis ? c.synopsis : `+ ${t.synopsis}`}</summary>
+                    <label className="np-field">
+                      <span className="sr-only">{t.synopsis}</span>
+                      <Blur multiline value={c.synopsis} onCommit={(v) => mutateMeta((m) => ({ ...m, chapters: { ...m.chapters, [id]: { ...m.chapters[id], synopsis: v } } }))} />
+                    </label>
+                  </details>
+                  {bible.needsCheck.includes(id) && <span className="np-chip warn">⚑ {t.needsCheck}</span>}
                 </div>
                 <div className="moves">
                   <button id={`np-move-${id}-up`} className="np-btn small quiet icon" aria-label={`${t.moveUp}: ${c.title}`} title={t.moveUp} disabled={i === 0} onClick={() => void move(id, -1)}>
@@ -143,7 +144,7 @@ export function StructureView({
   );
 }
 
-function Blur({ value, onCommit, multiline }: { value: string; onCommit(v: string): unknown; multiline?: boolean }) {
+function Blur({ value, onCommit, multiline, placeholder }: { value: string; onCommit(v: string): unknown; multiline?: boolean; placeholder?: string }) {
   const [v, setV] = useState(value);
   const [prev, setPrev] = useState(value);
   if (prev !== value) {
@@ -159,6 +160,7 @@ function Blur({ value, onCommit, multiline }: { value: string; onCommit(v: strin
     <input
       className="np-input"
       value={v}
+      placeholder={placeholder}
       onChange={(e) => setV(e.target.value)}
       onBlur={commit}
       maxLength={300}
@@ -238,7 +240,7 @@ export function BibleView({
                       </span>
                     )}
                     {!e.locked && e.origin !== "author" && <span className="np-chip accent">{t.origins[e.origin]}</span>}
-                    {chapterId && refs.includes(e.id) && <span className="np-chip info">{t.usedInChapter} ({chapterNo})</span>}
+                    {chapterId && refs.includes(e.id) && <span className="np-chip info">{t.usedInChapterN(chapterNo)}</span>}
                     <span style={{ flex: 1 }} />
                     <button className="np-btn small quiet" onClick={() => setEditing(e.id)} aria-label={`${t.edit}: ${e.name}`}>
                       <PenLine /> {t.edit}
@@ -296,7 +298,7 @@ export function BibleView({
                           })
                         }
                       />
-                      {t.usedInChapter} ({chapterNo})
+                      {t.usedInChapterN(chapterNo)}
                     </label>
                   )}
                   <span style={{ flex: 1 }} />
@@ -469,7 +471,7 @@ export function ReviewView({
                   : run.status === "partial"
                     ? <span className="np-chip warn"><CircleDashed aria-hidden="true" /> {t.reviewPartial}</span>
                   : run.status === "findings"
-                    ? <span className="np-chip warn"><AlertTriangle aria-hidden="true" /> {t.openFindings(run.findings.filter((f) => f.state === "open").length)}</span>
+                    ? <span className="np-chip warn"><AlertTriangle aria-hidden="true" /> {t.openFindings(run.findings.filter((f) => f.state === "open").length)}{outdated ? ` (${t.outdatedShort})` : ""}</span>
                     : <span className="np-chip bad"><AlertTriangle aria-hidden="true" /> {t.reviewFailed}</span>;
             return (
               <li key={cid} className="np-entry">
