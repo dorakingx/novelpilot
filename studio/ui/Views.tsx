@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Check, FileDown, Lock, PenLine, Plus, RotateCcw, ScanSearch, Trash2, Undo2, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Check, Circle, CircleDashed, FileDown, History, Lock, PenLine, Plus, RotateCcw, ScanSearch, Trash2, Undo2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { addChapter, moveChapter, newBibleEntry, removeChapterFromOrder } from "../domain/project";
 import { docToPlainText } from "../domain/text";
@@ -68,7 +68,7 @@ export function StructureView({
                 <div className="fields">
                   <label className="np-field">
                     <span>
-                      {i + 1}. {t.title}
+                      {t.title}
                     </span>
                     <Blur value={c.title} onCommit={(v) => mutateMeta((m) => ({ ...m, chapters: { ...m.chapters, [id]: { ...m.chapters[id], title: v || m.chapters[id].title } } }))} />
                   </label>
@@ -110,13 +110,13 @@ export function StructureView({
                     <PenLine />
                   </button>
                   <button
-                    className="np-btn small quiet icon danger"
+                    className="np-btn small quiet"
                     aria-label={`${t.removeChapter}: ${c.title}`}
                     title={t.removeChapter}
                     disabled={meta.chapterOrder.length <= 1}
                     onClick={() => void mutateMeta((m) => removeChapterFromOrder(m, id))}
                   >
-                    <Trash2 />
+                    <Trash2 /> <span className="hide-narrow-inline">{t.removeLabel}</span>
                   </button>
                 </div>
               </li>
@@ -219,7 +219,7 @@ export function BibleView({
           <nav className="np-kinds" aria-label={t.bible}>
             {(["all", ...KINDS] as const).map((k) => (
               <button key={k} className="np-chapter" aria-current={kind === k} onClick={() => setKind(k)} style={{ gridTemplateColumns: "1fr auto" }}>
-                <span className="t">{k === "all" ? "—" : t.bibleKinds[k]}</span>
+                <span className="t">{k === "all" ? t.kindAll : t.bibleKinds[k]}</span>
                 <span className="c">{k === "all" ? bible.entries.length : bible.entries.filter((e) => e.kind === k).length}</span>
               </button>
             ))}
@@ -239,7 +239,7 @@ export function BibleView({
                     <Blur value={e.name} onCommit={(v) => update(e.id, { name: v || e.name })} />
                   </label>
                   <label className="np-field">
-                    <span>{t.bibleKinds[e.kind]}</span>
+                    <span>{t.type}</span>
                     <select className="np-select" value={e.kind} onChange={(ev) => void update(e.id, { kind: ev.target.value as BibleKind })}>
                       {KINDS.map((k) => (
                         <option key={k} value={k}>
@@ -394,7 +394,8 @@ export function ReviewView({
   return (
     <div className="np-view">
       <div className="np-view-inner">
-        <header>
+        <ReviewStrip meta={meta} reviews={reviews} />
+        <header style={{ order: -1 }}>
           <h1>{t.review}</h1>
           {bg?.available && (
             <button className="np-btn" disabled={Boolean(active)} onClick={() => void bg.start(meta.chapterOrder)}>
@@ -429,18 +430,21 @@ export function ReviewView({
         <ol className="np-list">
           {meta.chapterOrder.map((cid, i) => {
             const run = reviews.find((r) => r.chapterId === cid);
-            const outdated = run && run.status !== "running" && currentChapterId === cid && run.revisionId !== headRevisionId;
+            const outdated =
+              run &&
+              run.status !== "running" &&
+              ((currentChapterId === cid && run.revisionId !== headRevisionId) || meta.chapters[cid].updatedAt > (run.finishedAt ?? run.startedAt));
             const stateChip = !run
-              ? <span className="np-chip">{t.reviewNotRun}</span>
+              ? <span className="np-chip"><Circle aria-hidden="true" /> {t.reviewNotRun}</span>
               : run.status === "running"
                 ? <span className="np-chip info">{t.reviewRunning}</span>
                 : run.status === "no-findings"
                   ? <span className="np-chip ok"><Check /> {t.reviewNoFindings}</span>
                   : run.status === "partial"
-                    ? <span className="np-chip warn">{t.reviewPartial}</span>
+                    ? <span className="np-chip warn"><CircleDashed aria-hidden="true" /> {t.reviewPartial}</span>
                   : run.status === "findings"
-                    ? <span className="np-chip warn">{run.findings.filter((f) => f.state === "open").length}/{run.findings.length}</span>
-                    : <span className="np-chip bad">{t.reviewFailed}</span>;
+                    ? <span className="np-chip warn"><AlertTriangle aria-hidden="true" /> {t.openFindings(run.findings.filter((f) => f.state === "open").length)}</span>
+                    : <span className="np-chip bad"><AlertTriangle aria-hidden="true" /> {t.reviewFailed}</span>;
             return (
               <li key={cid} className="np-entry">
                 <h3>
@@ -448,7 +452,7 @@ export function ReviewView({
                     {i + 1}. {meta.chapters[cid].title}
                   </span>
                   {stateChip}
-                  {outdated && <span className="np-chip warn">{t.reviewOutdated}</span>}
+                  {outdated && <span className="np-chip warn"><History aria-hidden="true" /> {t.reviewStale}</span>}
                   {bible.needsCheck.includes(cid) && (
                     <span className="np-chip warn">
                       ⚑ {t.needsCheck}
@@ -458,13 +462,13 @@ export function ReviewView({
                     </span>
                   )}
                   <span style={{ flex: 1 }} />
-                  <button className="np-btn small" disabled={!aiAvailable || run?.status === "running"} onClick={() => onRun(cid)}>
+                  <button className="np-btn small quiet" disabled={!aiAvailable || run?.status === "running"} onClick={() => onRun(cid)}>
                     <ScanSearch /> {t.aiReview}
                   </button>
                 </h3>
                 {run && run.status !== "running" && (
                   <p style={{ fontSize: 12.5 }}>
-                    {t.reviewOf(run.revisionId.slice(-6), formatDate(run.finishedAt ?? run.startedAt, lang))}
+                    {t.reviewOf("", formatDate(run.finishedAt ?? run.startedAt, lang))}
                     {run.model ? ` · ${run.model}` : ""}
                   </p>
                 )}
@@ -493,7 +497,7 @@ export function ReviewView({
                         .filter((s) => s !== f.state)
                         .map((s) => (
                           <button key={s} className="np-btn small quiet" onClick={() => onSetState(run.id, f.id, s)}>
-                            {s === "dismissed" ? <X /> : s === "open" ? <RotateCcw /> : <Check />} {t.findingStates[s]}
+                            {s === "dismissed" ? <X /> : s === "open" ? <RotateCcw /> : <Check />} {t.findingActions[s]}
                           </button>
                         ))}
                     </div>
@@ -504,6 +508,30 @@ export function ReviewView({
           })}
         </ol>
       </div>
+    </div>
+  );
+}
+
+function ReviewStrip({ meta, reviews }: { meta: ProjectMeta; reviews: ReviewRun[] }) {
+  const { t } = useStudio();
+  const cells = meta.chapterOrder.map((cid) => {
+    const run = reviews.find((r) => r.chapterId === cid);
+    const stale = run && run.status !== "running" && meta.chapters[cid].updatedAt > (run.finishedAt ?? run.startedAt);
+    const kind = !run ? "none" : stale ? "stale" : run.status === "findings" ? "findings" : run.status === "no-findings" ? "ok" : run.status === "partial" ? "partial" : run.status === "running" ? "running" : "failed";
+    return { cid, kind, open: run?.findings.filter((f) => f.state === "open").length ?? 0 };
+  });
+  const done = cells.filter((c) => c.kind === "ok" || c.kind === "findings").length;
+  const open = cells.reduce((n, c) => n + c.open, 0);
+  return (
+    <div className="np-strip" role="img" aria-label={t.reviewSummary(done, cells.length, open)}>
+      <div className="np-strip-cells" aria-hidden="true">
+        {cells.map((c, i) => (
+          <span key={c.cid} className={`np-cell ${c.kind}`} title={`${i + 1}. ${meta.chapters[c.cid].title}`}>
+            {c.kind === "ok" ? "✓" : c.kind === "findings" ? "!" : c.kind === "stale" ? "↻" : c.kind === "partial" ? "◐" : c.kind === "failed" ? "×" : ""}
+          </span>
+        ))}
+      </div>
+      <span>{t.reviewSummary(done, cells.length, open)}</span>
     </div>
   );
 }
@@ -550,6 +578,7 @@ export function ReaderView({ meta, onEdit, startChapterId }: { meta: ProjectMeta
 // ---------------------------------------------------------------- history
 
 export function HistoryDialog({
+  language,
   open,
   onClose,
   projectId,
@@ -560,6 +589,7 @@ export function HistoryDialog({
   onSnapshot,
   onRestore,
 }: {
+  language: "ja" | "en";
   open: boolean;
   onClose(): void;
   projectId: Id;
@@ -607,7 +637,7 @@ export function HistoryDialog({
                   <br />
                   <small style={{ color: "var(--np-ink-2)" }}>{formatDate(h.createdAt, lang)}</small>
                 </span>
-                <span className="c">{formatCount(h.stats.characters, lang)}</span>
+                <span className="c">{language === "en" ? `${formatCount(h.stats.words, lang)} ${t.wordsUnit}` : `${formatCount(h.stats.characters, lang)} ${t.charsUnit}`}</span>
               </button>
             </li>
           ))}

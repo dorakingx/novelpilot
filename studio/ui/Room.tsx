@@ -16,8 +16,9 @@ import {
   Redo2,
   Search,
   Settings2,
-  SeparatorHorizontal,
+  Asterisk,
   Undo2,
+  X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { generateContinuation, generateReview, generateRevision } from "../ai/jobs";
@@ -27,8 +28,8 @@ import { finishJob, locateTarget, makeTarget, patchProposal, recordProposal, rec
 import { useWork } from "../app/useWork";
 import { useBackgroundReview } from "../app/useBackgroundReview";
 import { addChapter } from "../domain/project";
-import { countCharacters, countWords, docToPlainText, newId } from "../domain/text";
-import type { AiProposal, BibleEntry, Id, ReviewRun } from "../domain/types";
+import { docStats, docToPlainText, newId } from "../domain/text";
+import type { AiProposal, BibleEntry, Id, ManuscriptDoc, ReviewRun } from "../domain/types";
 import { AiPanel, composeForAccept } from "./AiPanel";
 import { loadResume, saveResume, useStudio } from "./context";
 import { ManuscriptEditor, type EditorApi } from "./editor/ManuscriptEditor";
@@ -59,7 +60,7 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [undoable, setUndoable] = useState<Record<string, string>>({}); // proposalId -> doc JSON right after apply
   const [pendingApply, setPendingApply] = useState<{ p: AiProposal; accepted: ReadonlySet<number> | null } | null>(null);
-  const [counts, setCounts] = useState({ characters: 0, words: 0 });
+  const [liveCounts, setLiveCounts] = useState<{ key: string; characters: number; words: number } | null>(null);
   const countTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const meta = w.meta;
@@ -90,18 +91,21 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
     [entries, meta]
   );
 
-  const updateCounts = useCallback(() => {
-    if (countTimer.current) clearTimeout(countTimer.current);
-    countTimer.current = setTimeout(() => {
-      // counting runs after the author pauses, never on every keystroke
-      const text = editor.current?.getText() ?? "";
-      setCounts({ characters: countCharacters(text), words: countWords(text) });
-    }, 400);
-  }, []);
-
-  useEffect(() => {
-    if (w.chapter) updateCounts();
-  }, [w.chapter, updateCounts]);
+  const chapterKey = w.chapter?.key ?? "";
+  const updateCounts = useCallback(
+    (doc: ManuscriptDoc) => {
+      if (countTimer.current) clearTimeout(countTimer.current);
+      // counting runs after the author pauses, never on every keystroke; same rule as stored stats
+      countTimer.current = setTimeout(() => {
+        const s = docStats(doc);
+        setLiveCounts({ key: chapterKey, characters: s.characters, words: s.words });
+      }, 300);
+    },
+    [chapterKey]
+  );
+  // The loaded chapter's count is known immediately; live typing replaces it.
+  const initialCounts = useMemo(() => (w.chapter ? docStats(w.chapter.initial) : { characters: 0, words: 0 }), [w.chapter]);
+  const counts = liveCounts && liveCounts.key === chapterKey ? liveCounts : initialCounts;
 
   const switchChapter = useCallback(
     async (id: Id) => {
@@ -427,6 +431,12 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
       if (e.isComposing) return;
+      if (e.key === "Escape" && !document.querySelector("dialog[open]") && window.innerWidth < 1080 && (left || right)) {
+        // On narrow windows the side panels are drawers: Esc closes them (dialogs handle their own Esc).
+        setLeft(false);
+        setRight(false);
+        return;
+      }
       if (mod && e.key.toLowerCase() === "s") {
         e.preventDefault();
         void w.saver.current?.flush();
@@ -510,6 +520,7 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
         <span className={`np-save ${st?.status ?? "saved"}`} role="status" aria-live="polite">
           <span className="dot" aria-hidden="true" />
           <span className="hide-narrow">{saveLabel}</span>
+          <span className="show-narrow np-save-label">{!st || st.status === "saved" ? t.saved : saveLabel}</span>
         </span>
         <button className="np-btn quiet icon" onClick={() => setDialog("history")} aria-label={t.history} title={t.history} disabled={!chapterId}>
           <History />
@@ -517,7 +528,7 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
         <button className="np-btn quiet icon" onClick={() => setDialog("export")} aria-label={t.export} title={t.export}>
           <Download />
         </button>
-        <button className="np-btn quiet icon hide-narrow" onClick={() => setDialog("settings")} aria-label={t.settings} title={t.settings}>
+        <button className="np-btn quiet icon" onClick={() => setDialog("settings")} aria-label={t.settings} title={t.settings}>
           <Settings2 />
         </button>
       </header>
@@ -527,6 +538,9 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
           <aside className="np-left" aria-label={t.chapters}>
             <div className="np-pane-head">
               <h2>{t.chapters}</h2>
+              <button className="np-btn quiet icon small show-drawer" aria-label={t.close} onClick={() => setLeft(false)}>
+                <X />
+              </button>
               <button
                 className="np-btn quiet icon small"
                 aria-label={t.addChapter}
@@ -587,7 +601,7 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
                 <Italic />
               </button>
               <button className="np-btn quiet icon small" onClick={() => editor.current?.toggle("hr")} aria-label={t.sceneBreak} title={t.sceneBreak}>
-                <SeparatorHorizontal />
+                <Asterisk />
               </button>
               <span className="sep" />
               <button className="np-btn quiet icon small" onClick={() => { setFindOpen((v) => !v); setTimeout(() => document.getElementById("np-find")?.focus(), 0); }} aria-label={t.findInChapter} aria-pressed={findOpen} title={`${t.findInChapter} (⌘F)`}>
@@ -733,7 +747,7 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
                     ariaLabel={`${t.manuscript}: ${chapterMeta?.title ?? ""}`}
                     onChange={(doc) => {
                       w.saver.current?.update(doc);
-                      updateCounts();
+                      updateCounts(doc);
                       dropStaleUndo(doc);
                     }}
                     onSelectionChange={setHasSelection}
@@ -768,6 +782,7 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
                 onUndo={(p) => void undoAccept(p)}
                 onOpenReview={() => setTab("review")}
                 onJump={(q) => void jumpToQuote(chapterId, q)}
+                onClose={() => setRight(false)}
               />
             )}
           </aside>
@@ -803,6 +818,7 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
 
       {chapterId && (
         <HistoryDialog
+          language={meta.language}
           open={dialog === "history"}
           onClose={() => setDialog(null)}
           projectId={meta.id}

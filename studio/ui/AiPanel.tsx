@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, PenLine, RotateCcw, ScanSearch, Sparkles, Square, Undo2, X } from "lucide-react";
+import { AlertTriangle, Check, CircleHelp, Copy, Info, Loader, PenLine, RotateCcw, ScanSearch, Sparkles, Square, Undo2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { changeIds, composeAccepted, diffSegments, type DiffSegment } from "../domain/diff";
 import type { AiProposal, BibleEntry, ProjectMeta, ReviewRun } from "../domain/types";
@@ -27,6 +27,7 @@ export interface AiPanelProps {
   onUndo(p: AiProposal): void;
   onOpenReview(): void;
   onJump(quote: string): void;
+  onClose?(): void;
 }
 
 export function AiPanel(props: AiPanelProps) {
@@ -48,6 +49,11 @@ export function AiPanel(props: AiPanelProps) {
     <div className="np-panel">
       <div className="np-pane-head" style={{ padding: "10px 0 0" }}>
         <h2>{t.ai}</h2>
+        {props.onClose && (
+          <button className="np-btn quiet icon small show-drawer" aria-label={t.close} onClick={props.onClose}>
+            <X />
+          </button>
+        )}
       </div>
       {disabled ? (
         <div className="np-banner warn">{t.aiDisabledNoAdapter}</div>
@@ -93,11 +99,18 @@ export function AiPanel(props: AiPanelProps) {
               <ScanSearch /> {t.aiReview}
             </button>
           </div>
-          <p style={{ fontSize: 12.5, color: "var(--np-ink-2)" }}>
-            {t.aiWhere(env.llm!.label)} · {t.aiContextSent}: {sentNames.length ? sentNames.join("、") : t.aiNoContext}
-            <br />
-            {t.aiCostNote}
-          </p>
+          <details className="np-fold">
+            <summary>
+              <Info aria-hidden="true" /> {t.whatsSent}
+            </summary>
+            <p>
+              {t.aiWhere(env.llm!.label)}
+              <br />
+              {t.aiContextSent}: {sentNames.length ? sentNames.join("、") : t.aiNoContext}
+              <br />
+              {t.aiCostNote}
+            </p>
+          </details>
         </>
       )}
 
@@ -141,7 +154,7 @@ function ReviewSummary({ run, headRevisionId, onOpen }: { run: ReviewRun; headRe
           ? t.reviewNoFindings
           : run.status === "partial"
             ? t.reviewPartial
-            : `${t.review}: ${open}/${run.findings.length}`;
+            : t.openFindings(open);
   const tone = run.status === "failed" || run.status === "unknown" ? "bad" : run.status === "no-findings" ? "ok" : run.status === "running" ? "info" : "warn";
   return (
     <div className="np-proposal">
@@ -244,13 +257,13 @@ function ProposalCard({
     <article className="np-proposal" aria-label={title}>
       <header>
         <strong>{title}</strong>
-        {status === "running" && <span className="np-chip info">{t.aiRunning}</span>}
+        {status === "running" && <span className="np-chip info"><Loader aria-hidden="true" /> {t.aiRunning}</span>}
         {status === "cancel-requested" && <span className="np-chip warn">{t.aiCancelRequested}</span>}
         {status === "cancelled" && <span className="np-chip">{t.aiCancelled}</span>}
-        {status === "failed" && <span className="np-chip bad">{t.aiFailed}</span>}
-        {status === "unknown" && <span className="np-chip warn">{t.aiUnknown}</span>}
-        {p.state === "conflict" && <span className="np-chip bad">{t.aiConflict}</span>}
-        {p.notes?.includes("cut-off") && <span className="np-chip warn">{t.aiCutOff}</span>}
+        {status === "failed" && <span className="np-chip bad"><AlertTriangle aria-hidden="true" /> {t.aiFailed}</span>}
+        {status === "unknown" && <span className="np-chip warn"><CircleHelp aria-hidden="true" /> {t.aiUnknown}</span>}
+        {p.state === "conflict" && <span className="np-chip bad"><AlertTriangle aria-hidden="true" /> {t.aiConflict}</span>}
+        {p.notes?.includes("cut-off") && <span className="np-chip warn"><AlertTriangle aria-hidden="true" /> {t.aiCutOff}</span>}
       </header>
       <span className="np-meta">
         {formatDate(p.createdAt, uiLang)}
@@ -275,8 +288,9 @@ function ProposalCard({
       {(status === "failed" || status === "unknown" || status === "cancelled") && (
         <>
           {p.job.error && <p style={{ fontSize: 13.5 }}>{t.errors[p.job.error.code] ?? p.job.error.message}</p>}
+          {p.job.error?.code === "quota" && <p style={{ fontSize: 12.5, color: "var(--np-ink-2)" }}>{t.aiQuotaHelp}</p>}
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <button className="np-btn small" onClick={() => onRetry(p)}>
+            <button className={`np-btn small${p.job.error?.code === "quota" || p.job.error?.code === "auth" ? " quiet" : ""}`} onClick={() => onRetry(p)}>
               <RotateCcw /> {t.aiRetry}
             </button>
             <button className="np-btn small quiet" onClick={() => onDismiss(p)}>
@@ -289,7 +303,10 @@ function ProposalCard({
         <>
           {p.kind === "revise" ? (
             <>
-              <span className="np-meta">{t.aiChangeCount(ids.length)}</span>
+              <span className="np-meta">
+                {t.aiChangeCount(ids.length)}
+                {ids.length > 1 ? ` · ${t.tapToExclude}` : ""}
+              </span>
               <DiffView segments={segments} accepted={accepted} toggle={toggle} label={title} />
             </>
           ) : (
@@ -305,9 +322,9 @@ function ProposalCard({
                   <button className="np-btn small primary" onClick={() => onAccept(p, null)}>
                     <Check /> {t.aiAcceptAll}
                   </button>
-                  {ids.length > 1 && (
-                    <button className="np-btn small" onClick={() => onAccept(p, accepted)} disabled={accepted.size === 0 || accepted.size === ids.length}>
-                      {t.aiAcceptSelected} ({accepted.size}/{ids.length})
+                  {ids.length > 1 && accepted.size > 0 && accepted.size < ids.length && (
+                    <button className="np-btn small" onClick={() => onAccept(p, accepted)}>
+                      <Check /> {t.acceptCount(accepted.size, ids.length)}
                     </button>
                   )}
                 </>

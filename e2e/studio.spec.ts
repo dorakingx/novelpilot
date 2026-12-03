@@ -116,7 +116,7 @@ test("A08: failures never look like success (quota error, invented review quote 
   await expect(prose(page)).toHaveText(before);
   await page.getByRole("button", { name: "Review this chapter" }).click();
   await page.getByRole("button", { name: "Review →" }).click();
-  await expect(page.getByText(/dropped because their quote isn't in the text/)).toBeVisible();
+  await expect(page.getByText(/dropped because (its|their) quotes? (is|are)n't in the text/)).toBeVisible();
 });
 
 test("A04: two tabs editing the same chapter → a visible conflict, both versions kept", async ({ browser }) => {
@@ -256,4 +256,10 @@ test("perf: 100k-character Japanese work — import, chapter switch, typing, sea
   writeFileSync(`${OUT}/perf.json`, JSON.stringify(result, null, 2));
   expect(chars).toBeGreaterThan(95_000);
   expect(result.worstInputEventMs, "no input event slower than 200 ms").toBeLessThan(200);
+});
+
+test("count shows the chapter's real length as soon as it opens", async ({ page }) => {
+  await fresh(page);
+  await openSample(page);
+  await expect(page.locator(".np-count")).toHaveText(/^78 words$/);
 });

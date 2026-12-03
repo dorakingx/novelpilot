@@ -202,14 +202,14 @@ export function Shelf({ onOpen }: { onOpen(projectId: string): void }) {
                       </button>
                     ) : (
                       <>
-                        <button className="np-btn small quiet icon" onClick={() => setDialog({ rename: w.value })} aria-label={`${t.rename}: ${w.value.title}`} title={t.rename}>
-                          <Pencil />
+                        <button className="np-btn small quiet" onClick={() => setDialog({ rename: w.value })} aria-label={`${t.rename}: ${w.value.title}`}>
+                          <Pencil /> {t.rename}
                         </button>
-                        <button className="np-btn small quiet icon" onClick={() => void duplicate(w.value)} aria-label={`${t.duplicate}: ${w.value.title}`} title={t.duplicate} disabled={busy}>
-                          <Copy />
+                        <button className="np-btn small quiet" onClick={() => void duplicate(w.value)} aria-label={`${t.duplicate}: ${w.value.title}`} disabled={busy}>
+                          <Copy /> {t.duplicate}
                         </button>
-                        <button className="np-btn small quiet icon" onClick={() => void setArchived(w.value, true)} aria-label={`${t.archive}: ${w.value.title}`} title={t.archive}>
-                          <Archive />
+                        <button className="np-btn small quiet" onClick={() => void setArchived(w.value, true)} aria-label={`${t.archive}: ${w.value.title}`}>
+                          <Archive /> {t.archive}
                         </button>
                       </>
                     )}
