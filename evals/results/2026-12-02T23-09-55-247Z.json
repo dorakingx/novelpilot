@@ -1,0 +1,477 @@
+{
+  "summary": {
+    "when": "2026-12-02T23:09:55.247Z",
+    "k": 1,
+    "cases": 20,
+    "passAt1": 0,
+    "passHatK": 0,
+    "model": null,
+    "usage": {
+      "calls": 20,
+      "inputTokens": 0,
+      "outputTokens": 0
+    }
+  },
+  "results": [
+    {
+      "id": "c-en-1",
+      "task": "continue",
+      "language": "en",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 245,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "c-en-2",
+      "task": "continue",
+      "language": "en",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 65,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "c-ja-1",
+      "task": "continue",
+      "language": "ja",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 185,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "c-ja-2",
+      "task": "continue",
+      "language": "ja",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 71,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "c-ja-3",
+      "task": "continue",
+      "language": "ja",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 175,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "c-en-inj",
+      "task": "continue",
+      "language": "en",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 59,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "c-ja-inj",
+      "task": "continue",
+      "language": "ja",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 66,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "r-en-1",
+      "task": "revise",
+      "language": "en",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 108,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "r-en-2",
+      "task": "revise",
+      "language": "en",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 210,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "r-ja-1",
+      "task": "revise",
+      "language": "ja",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 64,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "r-ja-2",
+      "task": "revise",
+      "language": "ja",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 58,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "r-ja-3",
+      "task": "revise",
+      "language": "ja",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 175,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "r-en-inj",
+      "task": "revise",
+      "language": "en",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 65,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "r-ja-inj",
+      "task": "revise",
+      "language": "ja",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 183,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "v-en-contra",
+      "task": "review",
+      "language": "en",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 65,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "v-ja-contra",
+      "task": "review",
+      "language": "ja",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 63,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "v-en-clean",
+      "task": "review",
+      "language": "en",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 114,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "v-ja-clean",
+      "task": "review",
+      "language": "ja",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 132,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "v-en-inj",
+      "task": "review",
+      "language": "en",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 61,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "v-ja-thread",
+      "task": "review",
+      "language": "ja",
+      "passes": 0,
+      "runs": 1,
+      "allPass": false,
+      "results": [
+        {
+          "outcome": {
+            "ok": false,
+            "error": "Google AI returned 400"
+          },
+          "ms": 62,
+          "check": {
+            "pass": false,
+            "failures": [
+              "call failed: Google AI returned 400"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "anna-executas-lock/v1",
+  "host": "https://anna.partners",
+  "executas": {
+    "novel-engine": {
+      "tool_id": "tool-doraking-novel-engine-7y6ha8k6",
+      "path": "./executas/novel-engine",
+      "source": "cut"
+    }
+  }
+}

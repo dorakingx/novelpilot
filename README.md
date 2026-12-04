@@ -1,10 +1,80 @@
 # NovelPilot
 
-A Gemma 4-powered AI writing agent that turns one prompt into a complete story creation pipeline.
+NovelPilot is a writing studio for novelists who write in Japanese or English: a bookshelf of works, a
+chapter editor with history, structure, a story bible and review — where AI only makes proposals you can
+inspect change by change, accept in part, and undo in one step.
 
-NovelPilot is designed to demonstrate Gemma 4 as a multi-agent creative reasoning engine, not just a text completion model.
+![Writing room: chapters on the left, the manuscript in the middle, an AI revision shown as numbered changes on the right](docs/screenshots/writing-room-ai-diff.jpg)
 
-## Live Demo
+> Status (branch `feat/anna-writing-studio`, not merged): the studio works on the web and as a private
+> Anna draft (installed and checked on real Anna; not released or submitted). Details and known gaps:
+> [docs/implementation-status.md](docs/implementation-status.md). Privacy: [docs/privacy.md](docs/privacy.md).
+> The previous one-prompt, nine-agent pipeline is still available at `/classic`.
+
+## What it does
+
+- **Write**: bookshelf, chapter editor with search and history, structure view, reader view.
+- **Story bible**: characters, places and fixed facts that every AI request must respect.
+- **AI that only suggests**: continue, revise a selection, or review a chapter. Revisions are drawn inside
+  the manuscript as numbered changes; click one to leave it out, apply the rest from the bar, undo in one
+  step. Review findings must quote the chapter exactly or they are dropped; outdated results say so.
+- **Honest state**: "Saved" appears only after storage acknowledged the newest text; a suggestion whose
+  passage changed can no longer be applied and says why.
+
+## Run it
+
+```bash
+npm install
+npm run dev            # http://localhost:3000 — the studio; /classic is the previous pipeline
+```
+
+Use Node 22 (Vite 8 needs ≥ 20.19). Live AI on the web target needs a provider key on the server
+(`.env.local`, see `.env.example`); without one the studio works fully as an editor and says AI is
+unavailable. In development, `?fixture=1` uses a labelled test fixture instead of a model (never in
+production builds).
+
+## Two targets, one core
+
+| | Web (Vercel) | Anna |
+|---|---|---|
+| UI | Next.js page rendering `studio/ui` | static Vite bundle of the same `studio/ui` (`anna/bundle`) |
+| AI | `/api/studio/complete` — one configured provider, no fallback text | Anna host LLM only (`anna.llm.stream`); bundled Executa uses reverse sampling |
+| Who pays for AI | the site operator's provider key | the signed-in Anna user's allowance |
+| Storage | this browser (IndexedDB) | Anna storage, `scope: "app"` (KV + objects, `if_match`) |
+
+The Anna bundle contains no provider code; `npm run test:anna` checks that on every build.
+
+```bash
+npm run test:anna                                   # build bundle + Executa, boundary check, protocol tests
+cd anna && npm install && npx anna-app validate --strict
+npx anna-app dev --no-llm                           # local harness without an account
+```
+
+On Anna the app is desktop-only (`ui.form_factors: ["desktop"]`). Listing text, screenshots and the
+pre-submission checklist: [docs/release/anna-listing.md](docs/release/anna-listing.md).
+
+## What is saved, and how
+
+- Every chapter body is an immutable revision; the chapter head moves to it with a conditional write.
+  A failed save never damages the previous version; a concurrent save elsewhere is a visible conflict.
+- "Saved" appears only after the storage backend acknowledged the newest text.
+- History keeps named versions, before-AI and AI-accept versions, restores and imports; autosaves are
+  grouped per 10 minutes (up to 40). Restoring creates a new version.
+- Export: TXT, Markdown, project JSON (re-importable) and print HTML ("Print / Save as PDF" from a browser).
+
+## Checks
+
+```bash
+npm run lint && npm run typecheck && npm test && npm run build
+```
+
+Product spec: [SPEC.md](SPEC.md) · Architecture: [docs/architecture.md](docs/architecture.md)
+
+---
+
+## Previous version (kept at `/classic`)
+
+### Live demo (previous version)
 
 - Live app: https://novelpilot.vercel.app
 - Source code: https://github.com/dorakingx/novelpilot

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t">
+  <title id="t">NovelPilot</title>
+  <!-- Source of truth for the NovelPilot mark. An "N" made of two page edges joined by a folded page:
+       the diagonal is the back of the turned page (paper shade), leaning forward = direction (Pilot). -->
+  <rect width="64" height="64" rx="15" fill="#365B73"/>
+  <path d="M17 47V17h8.5v30z" fill="#FFFEFA"/>
+  <path d="M38.5 47V17H47v30z" fill="#FFFEFA"/>
+  <path d="M17 17h8.5l21.5 30h-8.5z" fill="#E6CDB4"/>
+  <path d="M38.5 17H47l-8.5 8.5z" fill="#A76E47"/>
+</svg>

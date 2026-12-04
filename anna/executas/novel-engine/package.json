@@ -1,0 +1,14 @@
+{
+  "name": "novelpilot-novel-engine",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "description": "NovelPilot bundled Executa: multi-chapter jobs via Anna reverse sampling + APS (scope app).",
+  "bin": {
+    "novel-engine": "dist/main.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED"
+}

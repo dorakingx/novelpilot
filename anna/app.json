@@ -1,0 +1,16 @@
+{
+  "slug": "novelpilot",
+  "name": "NovelPilot",
+  "version": "0.1.5",
+  "tagline": "A quiet studio for long fiction in Japanese or English. AI suggests changes inside your text; you choose each one.",
+  "description": "NovelPilot is a writing studio for novelists who write in Japanese or English.\n\nWRITE\n- A bookshelf of works and a chapter editor with search, history and named versions\n- Structure view (chapter order, status, point of view, synopsis) and a reader view\n- Story bible: characters, places and fixed facts the AI must respect\n\nAI THAT ONLY SUGGESTS\n- Continue writing, revise a selection, or review a chapter for contradictions\n- Revisions appear inside your manuscript as numbered changes. Click a change to leave it out, then apply the rest from the bar below. One undo step restores the text\n- Review findings quote the exact passage; findings whose quote is not in the text are dropped, and outdated results are marked\n\nYOUR DATA\n- Saved in your Anna app storage with conflict detection; nothing is sent anywhere else\n- AI requests go only through Anna's host LLM and use your Anna AI allowance\n- Export TXT, Markdown, re-importable project JSON, or print HTML (save as PDF)\n- Archive works, or delete works and chapters permanently (with confirmation)\n\nDesktop only for now. Privacy notes: https://github.com/dorakingx/novelpilot/blob/main/docs/privacy.md\n\n――\nNovelPilot（ノベルパイロット）は、日本語・英語で長編を書く人のための執筆スタジオです。章ごとの編集と履歴、構成、設定資料、見直しを1つにまとめました。AIは提案するだけで、推敲は本文の中に番号付きの変更として表示されます。変更ごとに採用・不採用を選べ、1回の取り消しで元に戻せます。作品はあなたのAnnaのアプリ保存領域に保存され（確認のうえ完全に削除も可能）、AIはAnnaのホストLLMだけを使います（あなたのAnna利用枠を消費します）。",
+  "category": "creative",
+  "homepage_url": "https://github.com/dorakingx/novelpilot",
+  "support_url": "https://github.com/dorakingx/novelpilot/issues",
+  "bundled_executas": {
+    "novel-engine": {
+      "path": "./executas/novel-engine"
+    }
+  },
+  "logo_file": "./assets/logo-512.png"
+}
