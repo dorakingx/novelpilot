@@ -42,7 +42,7 @@ The panel's **What's sent** fold lists the story-bible entries that will be incl
 
 Export any work as TXT, Markdown, project JSON (re-importable) or print HTML.
 
-**Permanent delete** (in the code from 2026-12-04; the installed Anna 0.1.4 does not have it yet):
+**Permanent delete** (from version 0.1.5):
 
 - *A whole work*: archive it, choose **Show archived**, then **Delete permanently** and confirm. Every chapter
   and its history, the story bible, AI suggestions and reviews, and background-job records of that work are

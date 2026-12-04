@@ -53,7 +53,7 @@ Anna takes screenshot **URLs**: they need a public host (for example the repo's 
 | Real Anna: revise (Japanese) | failed once on 0.1.3 (unusable answer, cause not confirmed); **pass on 0.1.4**: 7 changes inline, change 7 left out, 6 applied, saved and restored after reopening (511 chars) |
 | Tab switch keeps the latest text | failed on 0.1.1–0.1.3; **pass on 0.1.4** (typed text kept after Review and Structure; pending suggestion and a left-out change kept after a tab visit) |
 | Privacy notes | written (`docs/privacy.md`) |
-| Permanent delete (works, chapters) | in code with unit + E2E tests (2026-12-04); not in 0.1.4 — needs the next cut |
+| Permanent delete (works, chapters) | pass on 0.1.5 on real Anna (throwaway work; nothing left over; gone after reopening) |
 | Listing text, logo | ready in `anna/app.json` |
 | Screenshots | captured on 0.1.4 (6 files); not uploaded — need public URLs |
 | `main` contains the code and privacy page | not yet (branch not merged) |
