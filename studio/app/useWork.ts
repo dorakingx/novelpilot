@@ -219,6 +219,21 @@ export function useWork(repo: StudioRepository, projectId: Id, channelName: stri
     [repo, projectId]
   );
 
+  /** Permanent delete of a chapter already removed from the order; reloads meta, bible and AI state. */
+  const deleteChapter = useCallback(
+    async (chapterId: Id) => {
+      const r = await repo.deleteChapter(projectId, chapterId);
+      const m = await repo.loadMeta(projectId);
+      if (m) setMeta(m);
+      setBible((await repo.loadBible(projectId)).value);
+      setAi((await repo.loadAi(projectId)).value);
+      setMetaError(null);
+      channel.current?.postMessage({ type: "meta", projectId, from: TAB_ID } satisfies Msg);
+      return r;
+    },
+    [repo, projectId]
+  );
+
   const replaceChapterBody = useCallback((chapterId: Id, doc: ManuscriptDoc, revisionId: Id | null) => {
     setChapter({ id: chapterId, key: `${chapterId}:${revisionId ?? "x"}:${Date.now()}`, initial: doc });
   }, []);
@@ -238,6 +253,7 @@ export function useWork(repo: StudioRepository, projectId: Id, channelName: stri
     loadChapter,
     mutateMeta,
     mutateBible,
+    deleteChapter,
     replaceChapterBody,
     flushStats,
   };

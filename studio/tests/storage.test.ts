@@ -151,3 +151,88 @@ test("reviewer repro: chapters removed from the order survive export → import"
   assert.equal(docToPlainText(back.bodies[removedId]), "removed but kept");
   void h;
 });
+
+// ---------------------------------------------------------------- permanent delete
+
+async function withText(repo: StudioRepository, projectId: string, chapterId: string, text: string) {
+  const { head } = await repo.loadChapter(projectId, chapterId);
+  await repo.saveChapter(projectId, chapterId, plainTextToDoc(text), { headEtag: head.etag, kind: "snapshot" });
+}
+
+test("delete work: every stored piece of that work is gone; other works are untouched", async () => {
+  const { repo, meta, storage } = await setup();
+  const other = createProjectMeta({ title: "Keep", language: "en", chapterTitles: ["K"] });
+  await repo.createProject(other);
+  for (const c of meta.chapterOrder) await withText(repo, meta.id, c, `text of ${c}`);
+  await withText(repo, other.id, other.chapterOrder[0], "keep me");
+  const prefix = `p/${meta.id}/`;
+  assert.ok(storage.docCount(prefix) > 0 && storage.blobCount(prefix) > 0);
+
+  const r = await repo.deleteProject(meta.id);
+  assert.equal(r.leftover, 0);
+  assert.equal(storage.docCount(prefix), 0);
+  assert.equal(storage.blobCount(prefix), 0);
+  const shelf = await repo.listProjects();
+  assert.deepEqual(shelf.map((w) => w.value.id), [other.id]);
+  const kept = await repo.loadChapter(other.id, other.chapterOrder[0]);
+  assert.equal(docToPlainText(kept.revision!.doc), "keep me");
+});
+
+test("delete work: if the first step fails nothing is removed, and running it again finishes", async () => {
+  const { repo, meta, storage } = await setup();
+  await withText(repo, meta.id, meta.chapterOrder[0], "still here");
+  const before = storage.docCount(`p/${meta.id}/`);
+  storage.failNext = { code: "network", count: 1 };
+  await assert.rejects(repo.deleteProject(meta.id), (e: unknown) => e instanceof StorageError && e.code === "network");
+  assert.equal(storage.docCount(`p/${meta.id}/`), before);
+  assert.equal((await repo.listProjects()).length, 1);
+  assert.equal((await repo.deleteProject(meta.id)).leftover, 0);
+  assert.equal(storage.docCount(`p/${meta.id}/`), 0);
+});
+
+test("delete chapter: refused while it is in the order; after removal its text, history and references go", async () => {
+  const { repo, meta, storage } = await setup();
+  const [c1, c2] = meta.chapterOrder;
+  await withText(repo, meta.id, c1, "first");
+  await withText(repo, meta.id, c2, "second");
+  await withText(repo, meta.id, c2, "second, edited");
+  await repo.mutateBible(meta.id, (b) => ({
+    ...b,
+    threads: [
+      { id: "t1", entryId: "e1", chapterId: c1, beat: "setup", note: "" },
+      { id: "t2", entryId: "e1", chapterId: c2, beat: "payoff", note: "" },
+    ],
+    needsCheck: [c1, c2],
+  }));
+  await repo.updateAi(meta.id, (a) => ({
+    ...a,
+    reviews: [
+      { id: "r1", projectId: meta.id, chapterId: c1, revisionId: "x", status: "no-findings", startedAt: "", findings: [], droppedUnverifiable: 0, adapter: "t" },
+      { id: "r2", projectId: meta.id, chapterId: c2, revisionId: "x", status: "no-findings", startedAt: "", findings: [], droppedUnverifiable: 0, adapter: "t" },
+    ],
+  }));
+  const blobsBefore = storage.blobCount(`p/${meta.id}/`);
+
+  await assert.rejects(repo.deleteChapter(meta.id, c2), (e: unknown) => e instanceof StorageError && e.code === "invalid");
+  await repo.mutateMeta(meta.id, (m) => ({ ...m, chapterOrder: m.chapterOrder.filter((id) => id !== c2) }));
+  assert.equal((await repo.deleteChapter(meta.id, c2)).leftover, 0);
+
+  const m = await repo.loadMeta(meta.id);
+  assert.equal(m!.value.chapters[c2], undefined);
+  assert.deepEqual(m!.value.chapterOrder, [c1]);
+  assert.equal(await storage.get(keys.head(meta.id, c2)), null);
+  assert.equal(storage.blobCount(`p/${meta.id}/`), blobsBefore - 2);
+  const bible = await repo.loadBible(meta.id);
+  assert.deepEqual(bible.value.threads.map((t) => t.id), ["t1"]);
+  assert.deepEqual(bible.value.needsCheck, [c1]);
+  assert.deepEqual((await repo.loadAi(meta.id)).value.reviews.map((r) => r.id), ["r1"]);
+  assert.equal(docToPlainText((await repo.loadChapter(meta.id, c1)).revision!.doc), "first");
+});
+
+test("IndexedDB adapter: delete removes a document; deleting a missing key is fine", async () => {
+  const s = new IndexedDbStorage(indexedDB, `np-del-${Date.now()}`);
+  await s.put("p/x/meta", { a: 1 }, { ifMatch: null });
+  await s.delete("p/x/meta");
+  assert.equal(await s.get("p/x/meta"), null);
+  await s.delete("p/x/meta");
+});

@@ -395,3 +395,62 @@ test("reviewer repro (Anna): text typed in a new work is still there after visit
   await page.getByRole("button", { name: /Continue writing/ }).first().click();
   await expect(prose(page)).toContainText("The first line survives tab switches. More.");
 });
+
+test("delete: an archived work can be deleted permanently after confirming; Cancel keeps it; gone after reload", async ({ page }) => {
+  await fresh(page);
+  await openSample(page);
+  await page.getByRole("button", { name: "Back to bookshelf" }).click();
+  const title = "The Lighthouse Keeper's Map";
+  // Not offered on a live work: archive first.
+  await expect(page.getByRole("button", { name: `Delete permanently: ${title}` })).toHaveCount(0);
+  await page.getByRole("button", { name: `Archive: ${title}` }).click();
+  // With every work archived there is still a way to start a new one.
+  await expect(page.getByRole("button", { name: "New work" })).toBeVisible();
+  await page.getByRole("button", { name: /Show archived/ }).click();
+  await page.getByRole("button", { name: `Delete permanently: ${title}` }).click();
+  const dialog = page.getByRole("dialog", { name: `Delete “${title}” permanently?` });
+  await expect(dialog).toContainText("cannot be undone");
+  // Cancel has focus: Enter must not delete.
+  await page.keyboard.press("Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText(title).first()).toBeVisible();
+  await page.getByRole("button", { name: `Delete permanently: ${title}` }).click();
+  await dialog.getByRole("button", { name: "Delete permanently" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Deleted" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /No works yet/ })).toBeVisible();
+  const left = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const open = indexedDB.open("novelpilot-studio");
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction(["docs", "blobs"], "readonly");
+          const a = tx.objectStore("docs").count();
+          const b = tx.objectStore("blobs").count();
+          tx.oncomplete = () => resolve(a.result + b.result);
+        };
+      })
+  );
+  expect(left).toBe(0);
+});
+
+test("delete: a removed chapter can be deleted permanently; the others stay", async ({ page }) => {
+  await fresh(page);
+  await openSample(page);
+  await page.getByRole("tab", { name: "Structure" }).click();
+  await page.getByRole("button", { name: "Remove chapter: The North Cape" }).click();
+  await page.getByRole("button", { name: "Delete permanently: The North Cape" }).click();
+  const dialog = page.getByRole("dialog", { name: "Delete chapter “The North Cape” permanently?" });
+  await dialog.getByRole("button", { name: "Delete permanently" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Removed chapters" })).toHaveCount(0);
+  await page.reload();
+  await page.getByRole("button", { name: /Continue writing/ }).first().click();
+  await page.getByRole("tab", { name: "Structure" }).click();
+  await expect(page.getByRole("button", { name: "Remove chapter: Morning Fog" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove chapter: A chapter not yet written" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /The North Cape/ })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Manuscript" }).click();
+  await expect(prose(page)).toContainText("The fog took the island");
+});

@@ -27,6 +27,12 @@ export const keys = {
   ai: (p: Id) => `${root(p)}/ai`,
 };
 
+/** Result of a permanent delete. `leftover` counts stored pieces that could not be removed (invisible to the
+ * author; running the same delete again retries them). */
+export interface DeleteResult {
+  leftover: number;
+}
+
 export interface LoadedChapter {
   head: Stored<ChapterHead>;
   revision: Revision | null;
@@ -314,5 +320,90 @@ export class StudioRepository {
       out[id] = revision?.doc ?? emptyDoc();
     }
     return out;
+  }
+  // ------------------------------------------------------------ permanent delete (cannot be undone)
+
+  /** Revision ids a chapter head points at (current + history). */
+  private async revisionIdsOf(headKey: string): Promise<Id[]> {
+    const head = await this.storage.get<ChapterHead>(headKey);
+    if (!head) return [];
+    const ids = new Set(head.value.history.map((h) => h.id));
+    if (head.value.headRevisionId) ids.add(head.value.headRevisionId);
+    return [...ids];
+  }
+
+  /**
+   * Permanently deletes one chapter that was already removed from the chapter order: its text, its whole
+   * history, and the AI suggestions, reviews and story-bible thread marks that point at it. The chapter
+   * disappears from the work first, so a failure later only leaves invisible pieces behind.
+   */
+  async deleteChapter(projectId: Id, chapterId: Id): Promise<DeleteResult> {
+    const meta = await this.loadMeta(projectId);
+    if (!meta) throw new StorageError("invalid", "work not found");
+    if (meta.value.chapterOrder.includes(chapterId))
+      throw new StorageError("invalid", "remove the chapter from the order before deleting it");
+    const headKey = keys.head(projectId, chapterId);
+    const revIds = await this.revisionIdsOf(headKey);
+    await this.mutateMeta(projectId, (m) => {
+      if (!m.chapters[chapterId]) return m;
+      const chapters = { ...m.chapters };
+      delete chapters[chapterId];
+      return { ...m, chapters, updatedAt: now() };
+    });
+    let leftover = 0;
+    const attempt = async (f: () => Promise<unknown>) => {
+      try {
+        await f();
+      } catch {
+        leftover++;
+      }
+    };
+    await attempt(() =>
+      this.mutateBible(projectId, (b) => ({
+        ...b,
+        threads: b.threads.filter((t) => t.chapterId !== chapterId),
+        needsCheck: b.needsCheck.filter((c) => c !== chapterId),
+      }))
+    );
+    await attempt(() =>
+      this.updateAi(projectId, (a) => ({
+        ...a,
+        proposals: a.proposals.filter((x) => x.target.chapterId !== chapterId),
+        reviews: a.reviews.filter((r) => r.chapterId !== chapterId),
+      }))
+    );
+    for (const r of revIds) await attempt(() => this.storage.deleteBlob(keys.rev(projectId, r)));
+    await attempt(() => this.storage.delete(headKey));
+    return { leftover };
+  }
+
+  /**
+   * Permanently deletes a whole work: every chapter and its history, the story bible, AI suggestions and
+   * reviews, background-job records. Works from what is stored (not only the metadata), so it can be run
+   * again to finish a delete that was interrupted.
+   */
+  async deleteProject(projectId: Id): Promise<DeleteResult> {
+    const prefix = `${root(projectId)}/`;
+    const docKeys = await this.storage.list(prefix);
+    const revIds = new Set<Id>();
+    for (const k of docKeys.filter((k) => k.startsWith(`${prefix}ch/`))) for (const r of await this.revisionIdsOf(k)) revIds.add(r);
+    // The work leaves the shelf first; if this fails nothing has been removed.
+    await this.storage.delete(keys.meta(projectId));
+    let leftover = 0;
+    for (const r of revIds) {
+      try {
+        await this.storage.deleteBlob(keys.rev(projectId, r));
+      } catch {
+        leftover++;
+      }
+    }
+    for (const k of docKeys.filter((k) => k !== keys.meta(projectId))) {
+      try {
+        await this.storage.delete(k);
+      } catch {
+        leftover++;
+      }
+    }
+    return { leftover };
   }
 }

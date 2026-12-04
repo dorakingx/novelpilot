@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { CoverStyle } from "../domain/types";
 
 export function BrandMark({ size = 30 }: { size?: number }) {
@@ -146,5 +146,71 @@ export function Dialog({
         </div>
       )}
     </dialog>
+  );
+}
+
+/**
+ * Confirmation for a permanent delete. Cancel has focus first (Enter does not delete); the delete button stays
+ * disabled while the delete runs, and failures are shown inside the dialog instead of closing it.
+ */
+export function ConfirmDeleteDialog({
+  open,
+  title,
+  body,
+  confirmLabel,
+  cancelLabel,
+  onCancel,
+  onConfirm,
+}: {
+  open: boolean;
+  title: string;
+  body: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  onCancel(): void;
+  /** Resolves when done; a thrown error's message is shown in the dialog. */
+  onConfirm(): Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Dialog
+      open={open}
+      title={title}
+      onClose={() => {
+        if (!busy) onCancel();
+      }}
+      footer={
+        <>
+          <button className="np-btn quiet" onClick={onCancel} disabled={busy} data-autofocus>
+            {cancelLabel}
+          </button>
+          <button
+            className="np-btn danger solid"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError(null);
+              try {
+                await onConfirm();
+              } catch (e) {
+                setError(e instanceof Error ? e.message : String(e));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {confirmLabel}
+          </button>
+        </>
+      }
+    >
+      <p style={{ margin: 0 }}>{body}</p>
+      {error && (
+        <p className="np-banner bad" role="alert" style={{ marginTop: 12 }}>
+          {error}
+        </p>
+      )}
+    </Dialog>
   );
 }

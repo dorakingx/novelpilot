@@ -21,7 +21,7 @@ import type {
 } from "../domain/types";
 import { useStudio, type BackgroundJobState } from "./context";
 import { formatCount, formatDate } from "./i18n";
-import { Dialog } from "./parts";
+import { ConfirmDeleteDialog, Dialog } from "./parts";
 
 // ---------------------------------------------------------------- structure
 
@@ -30,13 +30,17 @@ export function StructureView({
   bible,
   mutateMeta,
   onOpen,
+  onDeleteChapter,
 }: {
   meta: ProjectMeta;
   bible: StoryBibleDoc;
   mutateMeta(fn: (m: ProjectMeta) => ProjectMeta): Promise<ProjectMeta | null>;
   onOpen(id: Id): void;
+  /** Permanent delete of a removed chapter; resolves with the number of pieces that could not be removed. */
+  onDeleteChapter(id: Id): Promise<{ leftover: number }>;
 }) {
   const { t, lang } = useStudio();
+  const [deleting, setDeleting] = useState<{ id: Id; title: string } | null>(null);
   const removed = Object.values(meta.chapters).filter((c) => !meta.chapterOrder.includes(c.id));
   const [announce, setAnnounce] = useState("");
   const move = async (id: Id, d: number) => {
@@ -132,13 +136,33 @@ export function StructureView({
               {removed.map((c) => (
                 <li key={c.id} className="np-entry" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                   <span>{c.title}</span>
-                  <button className="np-btn small" onClick={() => void mutateMeta((m) => ({ ...m, chapterOrder: [...m.chapterOrder, c.id] }))}>
-                    <Undo2 /> {t.restore}
-                  </button>
+                  <span style={{ display: "flex", gap: 6 }}>
+                    <button className="np-btn small" onClick={() => void mutateMeta((m) => ({ ...m, chapterOrder: [...m.chapterOrder, c.id] }))}>
+                      <Undo2 /> {t.restore}
+                    </button>
+                    <button className="np-btn small quiet danger" onClick={() => setDeleting({ id: c.id, title: c.title })} aria-label={`${t.deleteForever}: ${c.title}`}>
+                      <Trash2 /> {t.deleteForever}
+                    </button>
+                  </span>
                 </li>
               ))}
             </ul>
           </section>
+        )}
+        {deleting && (
+          <ConfirmDeleteDialog
+            open
+            title={t.deleteChapterTitle(deleting.title)}
+            body={t.deleteChapterBody}
+            confirmLabel={t.deleteForever}
+            cancelLabel={t.cancel}
+            onCancel={() => setDeleting(null)}
+            onConfirm={async () => {
+              const r = await onDeleteChapter(deleting.id);
+              setDeleting(null);
+              setAnnounce(r.leftover ? t.deleteLeftover(r.leftover) : t.deleted);
+            }}
+          />
         )}
       </div>
     </div>

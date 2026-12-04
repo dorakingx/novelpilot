@@ -122,3 +122,11 @@ export function loadResume(projectId: string): ResumePoint | null {
 export function saveResume(projectId: string, r: ResumePoint) {
   safeSet(`np.resume.${projectId}`, JSON.stringify(r));
 }
+
+export function clearResume(projectId: string) {
+  try {
+    globalThis.localStorage?.removeItem(`np.resume.${projectId}`);
+  } catch {
+    /* nothing remembered */
+  }
+}

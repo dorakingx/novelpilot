@@ -101,6 +101,17 @@ export class IndexedDbStorage implements StorageAdapter {
     }
   }
 
+  async delete(key: string): Promise<void> {
+    try {
+      const db = await this.db();
+      const tx = db.transaction("docs", "readwrite");
+      tx.objectStore("docs").delete(key);
+      await done(tx);
+    } catch (e) {
+      throw toStorageError(e);
+    }
+  }
+
   async putBlob<T>(key: string, value: T): Promise<void> {
     try {
       const db = await this.db();

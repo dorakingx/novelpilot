@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArchiveRestore, BookOpen, Copy, FileUp, Pencil, Plus, Search, Settings2, Sparkles } from "lucide-react";
+import { Archive, ArchiveRestore, BookOpen, Copy, FileUp, Pencil, Plus, Search, Settings2, Sparkles, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createProjectMeta, orderedChapters, projectStats } from "../domain/project";
 import { buildSample } from "../domain/sample";
@@ -8,9 +8,9 @@ import { ImportError, exportProjectFile, importProjectJson, importText, type Imp
 import type { ProjectMeta, WorkLanguage } from "../domain/types";
 import { isStorageError } from "../storage/adapter";
 import type { Stored } from "../storage/adapter";
-import { loadResume, useStudio } from "./context";
+import { clearResume, loadResume, useStudio } from "./context";
 import { formatCount, formatDate } from "./i18n";
-import { Cover, Dialog, EmptyIllustration, BrandMark } from "./parts";
+import { ConfirmDeleteDialog, Cover, Dialog, EmptyIllustration, BrandMark } from "./parts";
 import { SettingsDialog } from "./SettingsDialog";
 
 export function Shelf({ onOpen }: { onOpen(projectId: string): void }) {
@@ -19,7 +19,8 @@ export function Shelf({ onOpen }: { onOpen(projectId: string): void }) {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [showArchived, setShowArchived] = useState(false);
-  const [dialog, setDialog] = useState<null | "new" | "import" | "settings" | { rename: ProjectMeta }>(null);
+  const [dialog, setDialog] = useState<null | "new" | "import" | "settings" | { rename: ProjectMeta } | { del: ProjectMeta }>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const reload = useCallback(async () => {
@@ -113,6 +114,16 @@ export function Shelf({ onOpen }: { onOpen(projectId: string): void }) {
       </div>
 
       {env.devPreview && <div className="np-banner warn">{t.devPreview}</div>}
+      {notice && (
+        <div className="np-banner info" role="status">
+          <div className="np-banner-body">
+            <span>{notice}</span>
+          </div>
+          <button className="np-btn small quiet" onClick={() => setNotice(null)}>
+            {t.close}
+          </button>
+        </div>
+      )}
       {error && (
         <div className="np-banner bad" role="alert">
           <div className="np-banner-body">
@@ -176,7 +187,18 @@ export function Shelf({ onOpen }: { onOpen(projectId: string): void }) {
               </div>
             </section>
           )}
-          {((works ?? []).length > 1 || query || showArchived) && (
+          {!latest && !query && (
+            // Every work is archived: still offer a way to start one.
+            <div className="np-row" style={{ marginBottom: 16 }}>
+              <button className="np-btn primary" onClick={() => setDialog("new")} disabled={busy}>
+                <Plus /> {t.newWork}
+              </button>
+              <button className="np-btn quiet" onClick={() => setDialog("import")} disabled={busy}>
+                <FileUp /> {t.importManuscript}
+              </button>
+            </div>
+          )}
+          {((works ?? []).length > 0 || query || showArchived) && (
           <section aria-label={t.shelf}>
             <div className="np-grid">
               {visible.map((w) => (
@@ -198,9 +220,14 @@ export function Shelf({ onOpen }: { onOpen(projectId: string): void }) {
                   </button>
                   <div className="np-card-actions">
                     {w.value.archivedAt ? (
-                      <button className="np-btn small quiet" onClick={() => void setArchived(w.value, false)}>
-                        <ArchiveRestore /> {t.restore}
-                      </button>
+                      <>
+                        <button className="np-btn small quiet" onClick={() => void setArchived(w.value, false)}>
+                          <ArchiveRestore /> {t.restore}
+                        </button>
+                        <button className="np-btn small quiet danger" onClick={() => setDialog({ del: w.value })} aria-label={`${t.deleteForever}: ${w.value.title}`}>
+                          <Trash2 /> {t.deleteForever}
+                        </button>
+                      </>
                     ) : (
                       <>
                         <button className="np-btn small quiet" onClick={() => setDialog({ rename: w.value })} aria-label={`${t.rename}: ${w.value.title}`}>
@@ -235,6 +262,23 @@ export function Shelf({ onOpen }: { onOpen(projectId: string): void }) {
       {dialog === "new" && <NewWorkDialog open onClose={() => setDialog(null)} onCreate={(m) => void createFrom({ meta: m })} />}
       {dialog === "import" && <ImportDialog open onClose={() => setDialog(null)} onImport={(w) => void createFrom(w)} />}
       <SettingsDialog open={dialog === "settings"} onClose={() => setDialog(null)} />
+      {typeof dialog === "object" && dialog && "del" in dialog && (
+        <ConfirmDeleteDialog
+          open
+          title={t.deleteWorkTitle(dialog.del.title)}
+          body={t.deleteWorkBody(env.repo.storage.location)}
+          confirmLabel={t.deleteForever}
+          cancelLabel={t.cancel}
+          onCancel={() => setDialog(null)}
+          onConfirm={async () => {
+            const r = await env.repo.deleteProject(dialog.del.id);
+            clearResume(dialog.del.id);
+            setDialog(null);
+            setNotice(r.leftover ? t.deleteLeftover(r.leftover) : t.deleted);
+            await reload();
+          }}
+        />
+      )}
       {typeof dialog === "object" && dialog && "rename" in dialog && (
         <RenameDialog
           meta={dialog.rename}

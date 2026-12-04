@@ -40,6 +40,8 @@ export interface StorageAdapter {
   get<T>(key: string): Promise<Stored<T> | null>;
   put<T>(key: string, value: T, cond: PutCondition): Promise<string>;
   list(prefix: string): Promise<string[]>;
+  /** Permanently removes a small document. Removing a key that does not exist is not an error. */
+  delete(key: string): Promise<void>;
   /** Immutable bodies (revisions, exports). Written once under a fresh key. */
   putBlob<T>(key: string, value: T): Promise<void>;
   getBlob<T>(key: string): Promise<T | null>;
@@ -93,6 +95,15 @@ export class MemoryStorage implements StorageAdapter {
     const etag = `m${++this.seq}`;
     this.docs.set(key, { value: structuredClone(value), etag });
     return etag;
+  }
+
+  async delete(key: string): Promise<void> {
+    this.maybeFail();
+    this.docs.delete(key);
+  }
+
+  docCount(prefix = ""): number {
+    return [...this.docs.keys()].filter((k) => k.startsWith(prefix)).length;
   }
 
   async list(prefix: string): Promise<string[]> {

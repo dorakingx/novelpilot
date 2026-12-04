@@ -920,7 +920,20 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
           <button className="np-drawer-backdrop" aria-label={t.close} onClick={() => { setLeft(false); setRight(false); }} tabIndex={-1} />
       </div>
       {tab === "structure" ? (
-        <StructureView meta={meta} bible={w.bible} mutateMeta={w.mutateMeta} onOpen={(id) => { setTab("manuscript"); void switchChapter(id); }} />
+        <StructureView
+          meta={meta}
+          bible={w.bible}
+          mutateMeta={w.mutateMeta}
+          onOpen={(id) => { setTab("manuscript"); void switchChapter(id); }}
+          onDeleteChapter={async (id) => {
+            // Never leave the editor (and its autosave) on the chapter being deleted.
+            if (chapterId === id) {
+              const ok = await switchChapter(meta.chapterOrder[0]);
+              if (!ok) throw new Error(t.saveFailed);
+            }
+            return w.deleteChapter(id);
+          }}
+        />
       ) : tab === "bible" ? (
         <BibleView meta={meta} bible={w.bible} chapterId={chapterId} mutateBible={w.mutateBible} mutateMeta={w.mutateMeta} />
       ) : tab === "review" ? (

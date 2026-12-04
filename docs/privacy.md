@@ -42,8 +42,19 @@ The panel's **What's sent** fold lists the story-bible entries that will be incl
 
 Export any work as TXT, Markdown, project JSON (re-importable) or print HTML.
 
-**There is no permanent delete inside the app yet.** A work can be archived (hidden from the bookshelf),
-but its data stays in storage. To remove everything: on the web, clear this site's data in the browser;
-on Anna, uninstalling the app follows Anna's own data rules.
+**Permanent delete** (in the code from 2026-12-04; the installed Anna 0.1.4 does not have it yet):
+
+- *A whole work*: archive it, choose **Show archived**, then **Delete permanently** and confirm. Every chapter
+  and its history, the story bible, AI suggestions and reviews, and background-job records of that work are
+  removed from this browser (web) or from Anna's storage for this app (Anna). The work leaves the bookshelf
+  first; if the connection drops part-way, the remaining pieces are invisible and the app says how many could
+  not be removed.
+- *One chapter*: in Structure, **Remove** it from the order, then **Delete permanently** under
+  "Removed chapters" and confirm. Its text and history, the AI suggestions and reviews for it, and its thread
+  marks in the story bible are removed.
+- Deleting cannot be undone. Export first if you may need the text.
+- Known limit: an old history entry whose own cleanup failed earlier (rare) is not tracked any more and is not
+  removed by these actions. On the web, clearing this site's data removes everything; on Anna, uninstalling the
+  app follows Anna's own data rules.
 
 Questions: https://github.com/dorakingx/novelpilot/issues

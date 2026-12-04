@@ -156,6 +156,16 @@ export class AnnaStorage implements StorageAdapter {
     return out.sort();
   }
 
+  async delete(key: string): Promise<void> {
+    try {
+      await this.anna.storage.delete({ key, scope: "app" });
+    } catch (e) {
+      const code = String((e as { code?: string })?.code ?? "").toLowerCase();
+      if (code.includes("not_found")) return;
+      throw storageCode(e);
+    }
+  }
+
   private async mode(): Promise<"files" | "kv"> {
     if (this.blobMode) return this.blobMode;
     if (!this.anna.files) return (this.blobMode = "kv");
@@ -209,6 +219,8 @@ export class AnnaStorage implements StorageAdapter {
       if ((await this.mode()) === "kv") await this.anna.storage.delete({ key: `blob/${key}`, scope: "app" });
       else await this.anna.files!.delete({ path: key });
     } catch (e) {
+      const code = String((e as { code?: string })?.code ?? "").toLowerCase();
+      if (code.includes("not_found")) return;
       throw storageCode(e);
     }
   }
