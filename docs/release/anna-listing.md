@@ -55,10 +55,10 @@ Anna takes screenshot **URLs**: they need a public host (for example the repo's 
 | Privacy notes | written (`docs/privacy.md`) |
 | Permanent delete (works, chapters) | pass on 0.1.5 on real Anna (throwaway work; nothing left over; gone after reopening) |
 | Listing text, logo | ready in `anna/app.json` |
-| Screenshots | captured on 0.1.4 (6 files); not uploaded — need public URLs |
-| `main` contains the code and privacy page | not yet — PR #1 open, not merged |
-| Listing sync | `apps sync-meta --dry-run` ok (name, tagline, description, links, logo); screenshots are not part of sync-meta — add them in the Developer Console |
-| Web AI on Vercel (preview and production) | **fail** — both provider keys rejected (OpenRouter 401, Google 400); needs new keys in Vercel |
+| Screenshots | captured on 0.1.4 (6 files); URLs saved in the listing |
+| `main` contains the code and privacy page | done — PR #1 merged 2026-12-04 (2bc821b); privacy page opens on `main` |
+| Listing sync | done 2026-12-04: `apps sync-meta` (name, tagline, description, links, logo); privacy URL and 6 screenshot URLs (raw files on `main`) saved in the Developer Console listing form |
+| Web AI on Vercel | off — provider keys expired; owner: fine, Anna is the product |
 | Owner approval to submit for review | not given |
 
 Known small gap in 0.1.4: the continuation preview shows a blank line between paragraphs that is not inserted
