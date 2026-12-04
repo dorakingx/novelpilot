@@ -59,7 +59,8 @@ Anna takes screenshot **URLs**: they need a public host (for example the repo's 
 | `main` contains the code and privacy page | done — PR #1 merged 2026-12-04 (2bc821b); privacy page opens on `main` |
 | Listing sync | done 2026-12-04: `apps sync-meta` (name, tagline, description, links, logo); privacy URL and 6 screenshot URLs (raw files on `main`) saved in the Developer Console listing form |
 | Web AI on Vercel | off — provider keys expired; owner: fine, Anna is the product |
-| Owner approval to submit for review | not given |
+| Owner approval to submit for review | given 2026-12-04 (D14 A) |
+| Submitted for review | 2026-12-04 via `anna-app apps submit-review`: status `pending_review`, v0.1.5 pinned. The console states that approval publishes the app to the App Store immediately. The CLI submit has no notes field, so the reviewer notes above were not attached |
 
 Known small gap in 0.1.4: the continuation preview shows a blank line between paragraphs that is not inserted
 (the inserted text is correct). Fixed in code after the cut (E2E checks the preview and the inserted paragraphs);
