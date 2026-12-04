@@ -350,6 +350,9 @@ function ProposalCard({
         <>
           {p.job.error && <p style={{ fontSize: 13.5 }}>{p.job.error.code === "cancelled" ? t.textUnchanged : t.errors[p.job.error.code] ?? p.job.error.message}</p>}
           {p.job.error?.code === "quota" && <p style={{ fontSize: 12.5, color: "var(--np-ink-2)" }}>{t.aiQuotaHelp}</p>}
+          {p.job.error?.code === "bad-output" && t.badOutputReason[p.job.error.message] && (
+            <p style={{ fontSize: 12.5, color: "var(--np-ink-2)" }}>{t.badOutputReason[p.job.error.message]}</p>
+          )}
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {p.job.error?.code !== "quota" && p.job.error?.code !== "auth" && (
               <button className="np-btn small" onClick={() => onRetry(p)}>

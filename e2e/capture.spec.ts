@@ -76,7 +76,7 @@ for (const [w, h] of [[1440, 900], [390, 844]] as const) {
       await expect(page.locator(".np-save")).toContainText(/Saved/, { timeout: 10_000 });
       await page.waitForTimeout(1800);
       await page.getByRole("tab", { name: "Review" }).click();
-      await expect(page.getByText(/Outdated/).first()).toBeVisible();
+      await expect(page.getByText(/Outdated/).filter({ visible: true }).first()).toBeVisible();
       await shot("06b-review-stale");
       await page.getByRole("tab", { name: "Story bible" }).click();
       await shot("07-bible");

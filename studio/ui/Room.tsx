@@ -531,7 +531,7 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
         const focus = left || right;
         setLeft(!focus);
         setRight(!focus);
-      } else if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && meta && chapterId) {
+      } else if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && meta && chapterId && tab === "manuscript") {
         const i = meta.chapterOrder.indexOf(chapterId) + (e.key === "ArrowUp" ? -1 : 1);
         if (i >= 0 && i < meta.chapterOrder.length) {
           e.preventDefault();
@@ -618,8 +618,9 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
         </button>
       </header>
 
-      {tab === "manuscript" ? (
-        <div className={`np-body${left ? "" : " no-left"}${right ? "" : " no-right"}`}>
+      {/* The writing room stays mounted on every tab (only hidden), so returning to it never shows an older
+          copy of the chapter and its undo history, selection and inline suggestion survive. */}
+      <div hidden={tab !== "manuscript"} className={`np-body${left ? "" : " no-left"}${right ? "" : " no-right"}`}>
           <aside className="np-left" aria-label={t.chapters}>
             <div className="np-pane-head">
               <h2>{t.chapters}</h2>
@@ -894,8 +895,17 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
                 onAccept={(p, a) => void accept(p, a)}
                 onDismiss={(p) => void setProposal(p.id, (x) => ({ ...x, state: "dismissed" }))}
                 onRetry={(p) => {
+                  if (p.target.chapterId !== chapterId) return;
+                  // Ask again for the same passage: re-select it (the selection was cleared when the first request started).
+                  const ed = editor.current;
+                  const loc = ed ? locateTarget(p, ed.getText()) : null;
+                  if (!ed || !loc) {
+                    setNotice(t.retryTargetGone);
+                    return;
+                  }
+                  ed.selectOffsets(loc.start, loc.end);
                   void setProposal(p.id, (x) => ({ ...x, state: "dismissed" }));
-                  if (p.target.chapterId === chapterId) void runProposal(p.kind, p.instruction, p.kind === "continue" ? 400 : 0);
+                  void runProposal(p.kind, p.instruction, p.kind === "continue" ? 400 : 0);
                 }}
                 onUndo={(p) => void undoAccept(p)}
                 onOpenReview={() => setTab("review")}
@@ -908,8 +918,8 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
             )}
           </aside>
           <button className="np-drawer-backdrop" aria-label={t.close} onClick={() => { setLeft(false); setRight(false); }} tabIndex={-1} />
-        </div>
-      ) : tab === "structure" ? (
+      </div>
+      {tab === "structure" ? (
         <StructureView meta={meta} bible={w.bible} mutateMeta={w.mutateMeta} onOpen={(id) => { setTab("manuscript"); void switchChapter(id); }} />
       ) : tab === "bible" ? (
         <BibleView meta={meta} bible={w.bible} chapterId={chapterId} mutateBible={w.mutateBible} mutateMeta={w.mutateMeta} />
@@ -933,9 +943,9 @@ export function Room({ projectId, onBack }: { projectId: Id; onBack(): void }) {
           onClearCheck={(cid) => void w.mutateBible((b) => ({ ...b, needsCheck: b.needsCheck.filter((x) => x !== cid) }))}
           background={bgReview}
         />
-      ) : (
+      ) : tab === "read" ? (
         <ReaderView meta={meta} onEdit={(id) => { setTab("manuscript"); void switchChapter(id); }} startChapterId={chapterId} />
-      )}
+      ) : null}
 
       {chapterId && (
         <HistoryDialog

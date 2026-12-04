@@ -197,6 +197,7 @@
 .np-save.error, .np-save.conflict { color: var(--np-bad); font-weight: 600; }
 .np-save.error .dot, .np-save.conflict .dot { background: var(--np-bad); border-radius: 2px; }
 
+.np-body[hidden] { display: none; }
 .np-body { display: grid; grid-template-columns: var(--np-left) minmax(0, 1fr) var(--np-right); min-height: 0; }
 .np-body.no-left { grid-template-columns: 0 minmax(0, 1fr) var(--np-right); }
 .np-body.no-right { grid-template-columns: var(--np-left) minmax(0, 1fr) 0; }

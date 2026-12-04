@@ -281,8 +281,8 @@ test("honesty: Stop always settles to 'Stopped', and an outdated review says so 
   await expect(page.locator(".np-save")).toContainText(/Saved/, { timeout: 10_000 });
   await page.waitForTimeout(1800);
   await page.getByRole("tab", { name: "Review" }).click();
-  await expect(page.getByText(/Outdated — the text changed · 1 to re-check/)).toBeVisible();
-  await expect(page.getByText(/0 open findings · 1 to re-check/)).toBeVisible();
+  await expect(page.getByText(/Outdated — the text changed · 1 to re-check/).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(/0 open findings · 1 to re-check/).filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Agree" })).toHaveCount(0);
 });
 
@@ -346,4 +346,48 @@ test("phone: when a revision arrives the AI sheet closes so the apply bar and in
   await expect(bar.getByRole("button", { name: "Accept all" })).toBeInViewport();
   await expect(page.locator(".np-right")).not.toBeInViewport();
   await expect(page.locator(".np-prose .np-sg-ins").first()).toBeVisible();
+});
+
+test("honesty: an unusable revision says why, and Ask again re-runs it on the same passage", async ({ page }) => {
+  await fresh(page);
+  await openSample(page);
+  await page.locator(".np-prose p").nth(1).click({ clickCount: 3 });
+  await page.getByLabel("What you want (optional)").fill("#same");
+  await page.getByRole("button", { name: "Revise selection" }).click();
+  const failed = page.locator(".np-proposal").filter({ hasText: "Revise selection" }).first();
+  await expect(failed).toContainText("returned the passage unchanged");
+  await page.getByLabel("What you want (optional)").fill("");
+  await failed.getByRole("button", { name: "Ask again" }).click();
+  // the retry runs (instruction kept) and fails the same honest way; nothing silently disappears
+  await expect(page.locator(".np-proposal").filter({ hasText: "returned the passage unchanged" })).toHaveCount(1);
+  await expect(page.locator(".np-proposal").filter({ hasText: "Revise selection" })).toHaveCount(1);
+});
+
+test("continuation preview shows paragraph breaks as they will be inserted", async ({ page }) => {
+  await fresh(page);
+  await openSample(page);
+  await caretToEnd(page);
+  await page.getByRole("button", { name: "Continue writing" }).first().click();
+  await expect(page.locator(".np-prose .np-sg-ins br")).toHaveCount(2);
+});
+
+test("reviewer repro (Anna): text typed in a new work is still there after visiting another tab, and typing then keeps it", async ({ page }) => {
+  await fresh(page);
+  await page.locator(".np-empty .np-btn.primary").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
+  await expect(prose(page)).toBeVisible();
+  await prose(page).click();
+  await page.keyboard.type("The first line survives tab switches.");
+  await expect(page.locator(".np-save")).toContainText(/Saved/, { timeout: 10_000 });
+  for (const t of ["Review", "Structure", "Story bible", "Read"]) {
+    await page.getByRole("tab", { name: t }).click();
+    await page.getByRole("tab", { name: "Manuscript" }).click();
+    await expect(prose(page)).toContainText("The first line survives tab switches.");
+  }
+  await caretToEnd(page);
+  await page.keyboard.type(" More.");
+  await expect(page.locator(".np-save")).toContainText(/Saved/, { timeout: 10_000 });
+  await page.reload();
+  await page.getByRole("button", { name: /Continue writing/ }).first().click();
+  await expect(prose(page)).toContainText("The first line survives tab switches. More.");
 });

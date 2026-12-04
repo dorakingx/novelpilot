@@ -6,9 +6,20 @@ inspect change by change, accept in part, and undo in one step.
 
 ![Writing room: chapters on the left, the manuscript in the middle, an AI revision shown as numbered changes on the right](docs/screenshots/writing-room-ai-diff.jpg)
 
-> Status (branch `feat/anna-writing-studio`): new studio and Anna target in progress — see
-> [docs/implementation-status.md](docs/implementation-status.md). The previous one-prompt, nine-agent
-> pipeline is still available at `/classic`.
+> Status (branch `feat/anna-writing-studio`, not merged): the studio works on the web and as a private
+> Anna draft (installed and checked on real Anna; not released or submitted). Details and known gaps:
+> [docs/implementation-status.md](docs/implementation-status.md). Privacy: [docs/privacy.md](docs/privacy.md).
+> The previous one-prompt, nine-agent pipeline is still available at `/classic`.
+
+## What it does
+
+- **Write**: bookshelf, chapter editor with search and history, structure view, reader view.
+- **Story bible**: characters, places and fixed facts that every AI request must respect.
+- **AI that only suggests**: continue, revise a selection, or review a chapter. Revisions are drawn inside
+  the manuscript as numbered changes; click one to leave it out, apply the rest from the bar, undo in one
+  step. Review findings must quote the chapter exactly or they are dropped; outdated results say so.
+- **Honest state**: "Saved" appears only after storage acknowledged the newest text; a suggestion whose
+  passage changed can no longer be applied and says why.
 
 ## Run it
 
@@ -38,6 +49,9 @@ npm run test:anna                                   # build bundle + Executa, bo
 cd anna && npm install && npx anna-app validate --strict
 npx anna-app dev --no-llm                           # local harness without an account
 ```
+
+On Anna the app is desktop-only (`ui.form_factors: ["desktop"]`). Listing text, screenshots and the
+pre-submission checklist: [docs/release/anna-listing.md](docs/release/anna-listing.md).
 
 ## What is saved, and how
 

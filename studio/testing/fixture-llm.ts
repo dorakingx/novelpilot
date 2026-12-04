@@ -37,6 +37,7 @@ export function createFixtureAdapter() {
     }
     if (p.includes("## 推敲する部分") || p.includes("## Passage to revise")) {
       const passage = (p.split(/## (?:推敲する部分|Passage to revise)\n/)[1] ?? "").split(/\n\n## /)[0];
+      if (p.includes("#same")) return { text: passage, model: "fixture", stopReason: "end" as const };
       const revised = ja
         ? passage.replace(/た。/g, "ていた。").replace(/静かに/g, "そっと")
         : passage.replace(/\bstood\b/g, "hung").replace(/\bcold\b/g, "icy").replace(/\bsingle\b/g, "lone");

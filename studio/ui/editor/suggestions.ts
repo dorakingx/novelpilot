@@ -43,7 +43,11 @@ function widget(text: string, n: number | null, on: boolean, changeId: number | 
       b.textContent = String(n);
       el.appendChild(b);
     }
-    el.appendChild(document.createTextNode(text));
+    // Show paragraph breaks as line breaks, exactly as they will be inserted.
+    text.split("\n").forEach((line, i) => {
+      if (i > 0) el.appendChild(document.createElement("br"));
+      if (line) el.appendChild(document.createTextNode(line));
+    });
     return el;
   };
 }
