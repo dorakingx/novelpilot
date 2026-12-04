@@ -29,8 +29,10 @@ Take them from the real Anna window (real model output, no test fixture), crop t
 5. Story bible: characters and fixed facts, "Used in ch." chips
 6. Structure: chapter list with status and point of view
 
-Captured so far: the Japanese review (4) on 0.1.3 —
-not used yet because 0.1.3 has the tab-switch bug below; recapture all six on the fixed build.
+Captured on 2026-12-04 from the installed private 0.1.4 with the real Anna model, cropped to the app window
+(1506×650): `docs/release/screenshots/1-bookshelf.png` … `6-structure.png`. The Japanese work is a test chapter
+written for this check; the English work is the built-in sample (its "sample work" banner is visible in 2).
+Anna takes screenshot **URLs**: they need a public host (for example the repo's raw files once merged to `main`).
 
 ## Notes for the reviewer (paste into the review request)
 
@@ -46,12 +48,16 @@ not used yet because 0.1.3 has the tab-switch bug below; recapture all six on th
 
 | Check | Status |
 |---|---|
-| Real Anna: continue, revise with partial accept, review, save + reopen (English) | pass on 0.1.2 |
-| Real Anna: continue (paragraph breaks kept), review (Japanese) | pass on 0.1.3 |
-| Real Anna: revise (Japanese) | **fail on 0.1.3** — model returned an unusable answer; the reason is now shown and *Ask again* works (fixed in code, not yet installed) |
-| Tab switch keeps the latest text | **fail on 0.1.3** (showed the chapter as first opened; typing then could overwrite newer text) — fixed in code with a regression test, not yet installed |
+| Real Anna: continue, revise with partial accept, review, save + reopen (English) | pass on 0.1.2; revise with partial accept (6 of 7) re-checked on 0.1.4 |
+| Real Anna: continue (paragraph breaks kept), review (Japanese) | pass on 0.1.3 and 0.1.4 |
+| Real Anna: revise (Japanese) | failed once on 0.1.3 (unusable answer, cause not confirmed); **pass on 0.1.4**: 7 changes inline, change 7 left out, 6 applied, saved and restored after reopening (511 chars) |
+| Tab switch keeps the latest text | failed on 0.1.1–0.1.3; **pass on 0.1.4** (typed text kept after Review and Structure; pending suggestion and a left-out change kept after a tab visit) |
 | Privacy notes | written (`docs/privacy.md`); app has no permanent delete yet (archive only) — stated |
 | Listing text, logo | ready in `anna/app.json` |
-| Screenshots | to capture on the fixed build |
+| Screenshots | captured on 0.1.4 (6 files); not uploaded — need public URLs |
 | `main` contains the code and privacy page | not yet (branch not merged) |
 | Owner approval to submit for review | not given |
+
+Known small gap in 0.1.4: the continuation preview shows a blank line between paragraphs that is not inserted
+(the inserted text is correct). Fixed in code after the cut (E2E checks the preview and the inserted paragraphs);
+ships with the next cut.

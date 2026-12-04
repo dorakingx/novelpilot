@@ -368,7 +368,11 @@ test("continuation preview shows paragraph breaks as they will be inserted", asy
   await openSample(page);
   await caretToEnd(page);
   await page.getByRole("button", { name: "Continue writing" }).first().click();
-  await expect(page.locator(".np-prose .np-sg-ins br")).toHaveCount(2);
+  // The fixture answer has two paragraphs separated by a blank line: one break, no empty line.
+  await expect(page.locator(".np-prose .np-sg-ins br")).toHaveCount(1);
+  const before = await page.locator(".np-prose p").count();
+  await page.getByRole("button", { name: "Insert at cursor" }).click();
+  await expect(page.locator(".np-prose p")).toHaveCount(before + 2);
 });
 
 test("reviewer repro (Anna): text typed in a new work is still there after visiting another tab, and typing then keeps it", async ({ page }) => {
